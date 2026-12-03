@@ -9,12 +9,18 @@ import type {
   UpdateEstadoCasoDto,
   CrearObservacionDto,
   Observacion,
-  CasoClinicoListItem
+  CasoClinicoListItem,
+  ProfesorAsignable
 } from '@/types/casosClinicos.types'
 
 const BASE_URL = '/casos-clinicos'
 
 export const casosClinicosService = {
+  async getProfesoresAsignables(): Promise<ProfesorAsignable[]> {
+    const response = await apiClient.get<ProfesorAsignable[]>(`${BASE_URL}/profesores-asignables`)
+    return response.data
+  },
+
   async create(data: CrearCasoClinicoDto): Promise<CasoClinico> {
     const response = await apiClient.post<CasoClinico>(BASE_URL, data)
     return response.data

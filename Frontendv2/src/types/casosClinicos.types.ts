@@ -4,6 +4,13 @@
 
 import type { RespuestaClinicaInput } from './preguntasClinicas.types'
 
+export interface ProfesorAsignable {
+  id: number
+  nombre: string
+  apellido: string
+  especialidades: { id: number }[]
+}
+
 export type EstadoCasoClinico =
   | 'EN_REVISION'
   | 'APROBADO'

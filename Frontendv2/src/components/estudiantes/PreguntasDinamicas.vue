@@ -45,6 +45,7 @@
 					v-else-if="pregunta.tipo === 'NUMERO'"
 					:id="`pregunta-${pregunta.id}`"
 					type="number"
+					step="any"
 					:value="getRespuesta(pregunta.id)"
 					:required="pregunta.obligatoria"
 					:disabled="disabled"

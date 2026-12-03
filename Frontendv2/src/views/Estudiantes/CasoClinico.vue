@@ -5,7 +5,7 @@
 				<h1>Nuevo caso clinico</h1>
 				<p>Completa los datos base del caso clinico antes de continuar.</p>
 			</div>
-			<div class="case-progress" :class="{ 'case-progress--complete': isFormValid }">
+			<div v-if="!isLoading && !loadError" class="case-progress" :class="{ 'case-progress--complete': isFormValid }">
 				<div class="case-progress__label">
 					<span>{{ isFormValid ? 'Caso listo para guardar' : 'Progreso del caso' }}</span>
 					<strong>{{ completionPercentage }}%</strong>
@@ -23,7 +23,10 @@
 		</header>
 
 		<div v-if="isLoading" class="page-state">Cargando informacion...</div>
-		<div v-else-if="loadError" class="page-state error">{{ loadError }}</div>
+		<div v-else-if="loadError" class="page-state error">
+			<p role="alert">{{ loadError }}</p>
+			<button class="btn btn-secondary" type="button" @click="loadData">Reintentar</button>
+		</div>
 		<div v-else class="page-content">
 			<div v-if="paciente" class="patient-card">
 				<div class="patient-header">
@@ -164,16 +167,16 @@
 				<div class="form-grid">
 					<div class="form-field" :class="{ 'is-invalid': touched.peso && form.peso <= 0, 'is-valid': touched.peso && form.peso > 0 }">
 						<label for="peso">Peso (kg) <span class="required-mark" aria-hidden="true">*</span></label>
-						<input id="peso" type="number" min="0" step="0.1" v-model.number="form.peso" :aria-invalid="touched.peso && form.peso <= 0" placeholder="Ej: 70.5" required @blur="touched.peso = true" />
-						<small v-if="touched.peso && form.peso <= 0" class="help-text error">
+						<input id="peso" type="number" min="0" step="any" v-model.number="form.peso" :aria-invalid="touched.peso && !isPositiveMeasurement(form.peso)" placeholder="Ej: 70.5" required @blur="touched.peso = true" />
+						<small v-if="touched.peso && !isPositiveMeasurement(form.peso)" class="help-text error">
 							Ingrese un peso mayor que cero.
 						</small>
 					</div>
 
 					<div class="form-field" :class="{ 'is-invalid': touched.talla && form.talla <= 0, 'is-valid': touched.talla && form.talla > 0 }">
 						<label for="talla">Talla (cm) <span class="required-mark" aria-hidden="true">*</span></label>
-						<input id="talla" type="number" min="0" step="0.1" v-model.number="form.talla" :aria-invalid="touched.talla && form.talla <= 0" placeholder="Ej: 165.0" required @blur="touched.talla = true" />
-						<small v-if="touched.talla && form.talla <= 0" class="help-text error">
+						<input id="talla" type="number" min="0" step="any" v-model.number="form.talla" :aria-invalid="touched.talla && !isPositiveMeasurement(form.talla)" placeholder="Ej: 165.0" required @blur="touched.talla = true" />
+						<small v-if="touched.talla && !isPositiveMeasurement(form.talla)" class="help-text error">
 							Ingrese una talla mayor que cero.
 						</small>
 					</div>
@@ -234,11 +237,17 @@
 				</div>
 
 				<PreguntasDinamicas
+					v-if="questionStatus === 'ready'"
 					:preguntas="preguntasDinamicas"
 					@update:respuestas="respuestasDinamicas = $event"
 					:disabled="isSaving"
 					:show-validation-errors="showDynamicValidationErrors"
 				/>
+				<p v-else-if="questionStatus === 'loading'" role="status">Cargando preguntas de la especialidad…</p>
+				<div v-else>
+					<p class="help-text error" role="alert">No se pudieron cargar las preguntas de la especialidad.</p>
+					<button class="btn btn-secondary" type="button" @click="questionReload++">Reintentar carga</button>
+				</div>
 
 				<h3 class="form-section-title"><span class="form-section-number">08</span>Odontograma</h3>
 				<OdontogramaSincronizado :estado="estadoOdontograma" :disabled="isSaving" />
@@ -276,6 +285,7 @@
 					</ul>
 				</div>
 
+				<p v-if="saveError" class="help-text error" role="alert">{{ saveError }}</p>
 				<div class="form-actions">
 					<button class="btn btn-secondary" type="button" @click="goBack">Cancelar</button>
 					<button class="btn btn-primary save-case-button" type="submit" :disabled="isSaving || !isFormValid" :aria-busy="isSaving">
@@ -293,10 +303,10 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
+import { getErrorMessage } from '@/utils/errorHandler'
 import { useProfesoresEspecialidades } from '@/composables/useProfesoresEspecialidades'
 import { pacientesService } from '@/services/estudiantes/Pacientes/pacientes.service'
 import { especialidadesService } from '@/services/Admin/especialidades.service'
-import { usuariosService } from '@/services/Admin/usuarios.service'
 import { casosClinicosService } from '@/services/estudiantes/CasosClinicos/casos-clinicos.service'
 import { odontogramaService } from '@/services/estudiantes/Odontograma/odontograma.service'
 import { preguntasClinicasService } from '@/services/Profesores/preguntas-clinicas.service'
@@ -305,8 +315,7 @@ import OdontogramaSincronizado from '@/components/estudiantes/Odontograma/Odonto
 import PreguntasDinamicas from '@/components/estudiantes/PreguntasDinamicas.vue'
 import type { Paciente } from '@/types/pacientes.types'
 import type { Especialidad } from '@/types/especialidades.types'
-import type { Usuario } from '@/types/usuarios.types'
-import type { CrearCasoClinicoDto } from '@/types/casosClinicos.types'
+import type { CrearCasoClinicoDto, ProfesorAsignable } from '@/types/casosClinicos.types'
 import { useOdontograma } from '@/composables/useOdontograma'
 import type { PreguntaClinica, RespuestaClinicaInput } from '@/types/preguntasClinicas.types'
 import '@/assets/styles/Estudiantes/Casoclinico.css'
@@ -317,10 +326,11 @@ const authStore = useAuthStore()
 const toast = useToast()
 
 const paciente = ref<Paciente | null>(null)
-const todosProfesores = ref<Usuario[]>([])
+const todosProfesores = ref<ProfesorAsignable[]>([])
 const todasEspecialidades = ref<Especialidad[]>([])
 const isLoading = ref(true)
 const isSaving = ref(false)
+const saveError = ref('')
 const loadError = ref<string | null>(null)
 const searchTerm = ref('')
 const searchResults = ref<Paciente[]>([])
@@ -331,6 +341,7 @@ const { dientes: odontogramaDientes, observacionGeneral: odontogramaGeneral,
 	conclusion: odontogramaConclusion } = estadoOdontograma
 const isSavingOdontograma = ref(false)
 const preguntasDinamicas = ref<PreguntaClinica[]>([])
+const questionStatus = ref<'ready' | 'loading' | 'error'>('ready')
 const respuestasDinamicas = ref<RespuestaClinicaInput[]>([])
 const adjuntosInputRef = ref<HTMLInputElement | null>(null)
 const adjuntosSeleccionados = ref<File[]>([])
@@ -381,132 +392,89 @@ const form = reactive({
   talla: 0
 })
 
-// Cargar preguntas dinámicas cuando cambia la especialidad
+const loadQuestions = async (especialidadId: number, isCurrent: () => boolean) => {
+	preguntasDinamicas.value = []
+	respuestasDinamicas.value = []
+	showDynamicValidationErrors.value = false
+	questionStatus.value = especialidadId > 0 ? 'loading' : 'ready'
+	if (especialidadId <= 0) return
+
+	try {
+		const preguntas = await preguntasClinicasService.getAll({ especialidadId })
+		if (!isCurrent()) return
+		preguntasDinamicas.value = preguntas
+		questionStatus.value = 'ready'
+	} catch (error) {
+		if (!isCurrent()) return
+		console.error('Error cargando preguntas dinámicas:', error)
+		questionStatus.value = 'error'
+	}
+}
+
+const questionReload = ref(0)
 watch(
-	() => form.especialidadId,
-	async (newEspecialidadId) => {
-		showDynamicValidationErrors.value = false
-		if (newEspecialidadId > 0) {
-			try {
-				preguntasDinamicas.value = await preguntasClinicasService.getAll({
-					especialidadId: newEspecialidadId
-				})
-			} catch (error) {
-				console.error('Error cargando preguntas dinámicas:', error)
-				preguntasDinamicas.value = []
-			}
-		} else {
-			preguntasDinamicas.value = []
-		}
+	[() => form.especialidadId, questionReload],
+	([especialidadId], _, onCleanup) => {
+		let current = true
+		onCleanup(() => { current = false })
+		void loadQuestions(especialidadId, () => current)
 	}
 )
 
-const isFormValid = computed(() => {
-  const requiredDynamicQuestionsValid = preguntasDinamicas.value
-    .filter((pregunta) => pregunta.obligatoria)
-    .every((pregunta) => respuestasDinamicas.value.some(
-      (respuesta) =>
-        respuesta.preguntaId === pregunta.id &&
-        respuesta.respuesta.trim().length > 0
-    ))
+const isPositiveMeasurement = (value: number) => Number.isFinite(value) && value > 0
 
-  return Boolean(
-    pacienteSeleccionadoId.value > 0 &&
-    estudianteId.value > 0 &&
-    form.profesorId > 0 &&
-    form.especialidadId > 0 &&
-    isValidCombination.value &&
-    form.motivoConsulta.trim() &&
-    form.ATM.trim() &&
-    form.CarayCuello.trim() &&
-    form.PielyMucosa.trim() &&
-    form.craneo.trim() &&
-    form.enfermedadActual.trim() &&
-    form.facies.trim() &&
-    form.marcha.trim() &&
-    form.peso > 0 &&
-    form.talla > 0 &&
-    requiredDynamicQuestionsValid
-  )
+const formChecks = computed(() => {
+  const checks: [label: string, valid: boolean][] = [
+    ['seleccionar un paciente activo', pacienteSeleccionadoId.value > 0 && paciente.value?.activo !== false],
+    ['iniciar sesión', estudianteId.value > 0],
+    ['profesor asignado', form.profesorId > 0],
+    ['especialidad', form.especialidadId > 0],
+    ['profesor/especialidad compatible', isValidCombination.value],
+    ['cargar las preguntas de la especialidad', questionStatus.value === 'ready'],
+    ['motivo de consulta', Boolean(form.motivoConsulta.trim())],
+    ['enfermedad actual', Boolean(form.enfermedadActual.trim())],
+    ['peso', isPositiveMeasurement(form.peso)],
+    ['talla', isPositiveMeasurement(form.talla)],
+    ['facies', Boolean(form.facies.trim())],
+    ['marcha', Boolean(form.marcha.trim())],
+    ['cráneo', Boolean(form.craneo.trim())],
+    ['cara y cuello', Boolean(form.CarayCuello.trim())],
+    ['ATM', Boolean(form.ATM.trim())],
+    ['piel y mucosa', Boolean(form.PielyMucosa.trim())],
+  ]
+  for (const pregunta of preguntasDinamicas.value) {
+    if (!pregunta.obligatoria) continue
+    checks.push([pregunta.texto, respuestasDinamicas.value.some(
+      (respuesta) => respuesta.preguntaId === pregunta.id && respuesta.respuesta.trim().length > 0,
+    )])
+  }
+  return checks
 })
 
+const pendingFields = computed(() => formChecks.value.filter(([, valid]) => !valid).map(([label]) => label))
+const isFormValid = computed(() => pendingFields.value.length === 0)
+
 const completionPercentage = computed(() => {
-  const checks = [
-    pacienteSeleccionadoId.value > 0,
-    form.profesorId > 0,
-    form.especialidadId > 0,
-    isValidCombination.value,
-    Boolean(form.motivoConsulta.trim()),
-    Boolean(form.enfermedadActual.trim()),
-    form.peso > 0,
-    form.talla > 0,
-    Boolean(form.facies.trim()),
-    Boolean(form.marcha.trim()),
-    Boolean(form.craneo.trim()),
-    Boolean(form.CarayCuello.trim()),
-    Boolean(form.ATM.trim()),
-    Boolean(form.PielyMucosa.trim()),
-  ]
-
-  const requiredQuestions = preguntasDinamicas.value.filter((pregunta) => pregunta.obligatoria)
-  const completedQuestions = requiredQuestions.filter((pregunta) =>
-    respuestasDinamicas.value.some(
-      (respuesta) =>
-        respuesta.preguntaId === pregunta.id &&
-        respuesta.respuesta.trim().length > 0
-    )
-  )
-
-  const total = checks.length + requiredQuestions.length
-  const completed = checks.filter(Boolean).length + completedQuestions.length
-  return total > 0 ? Math.round((completed / total) * 100) : 0
+  const total = formChecks.value.length
+  return Math.floor(((total - pendingFields.value.length) / total) * 100)
 })
 
 const pendingFieldsPreview = computed(() => {
-  const pending: string[] = []
-
-  if (!pacienteSeleccionadoId.value) pending.push('seleccionar paciente')
-  if (form.profesorId <= 0) pending.push('profesor asignado')
-  if (form.especialidadId <= 0) pending.push('especialidad')
-  if (!isValidCombination.value) pending.push('profesor/especialidad compatible')
-  if (!form.motivoConsulta.trim()) pending.push('motivo de consulta')
-  if (!form.enfermedadActual.trim()) pending.push('enfermedad actual')
-  if (form.peso <= 0) pending.push('peso')
-  if (form.talla <= 0) pending.push('talla')
-  if (!form.facies.trim()) pending.push('facies')
-  if (!form.marcha.trim()) pending.push('marcha')
-  if (!form.craneo.trim()) pending.push('cráneo')
-  if (!form.CarayCuello.trim()) pending.push('cara y cuello')
-  if (!form.ATM.trim()) pending.push('ATM')
-  if (!form.PielyMucosa.trim()) pending.push('piel y mucosa')
-
-  preguntasDinamicas.value
-    .filter((pregunta) => pregunta.obligatoria)
-    .forEach((pregunta) => {
-      const answered = respuestasDinamicas.value.some(
-        (respuesta) =>
-          respuesta.preguntaId === pregunta.id &&
-          respuesta.respuesta.trim().length > 0
-      )
-      if (!answered) pending.push(pregunta.texto)
-    })
-
-  if (pending.length === 0) return 'ningún campo'
+  const pending = pendingFields.value
   return pending.slice(0, 3).join(' · ') + (pending.length > 3 ? ` · +${pending.length - 3} más` : '')
 })
 
 const loadData = async () => {
+  isLoading.value = true
+  loadError.value = null
   try {
-    const [especialidadesResponse, usuariosResponse] = await Promise.all([
+    const [especialidadesResponse, profesores] = await Promise.all([
       especialidadesService.getAll(),
-      usuariosService.getAll({ limit: 200 })
+      casosClinicosService.getProfesoresAsignables()
     ])
 
     todasEspecialidades.value = especialidadesResponse
-    todosProfesores.value = usuariosResponse.data.filter((usuario: Usuario) => {
-      const roleName = usuario.role?.nombre?.toLowerCase() || ''
-      return roleName === 'profesor' || roleName === 'docente'
-    })
+    todosProfesores.value = profesores
 
     if (pacienteId.value > 0) {
       paciente.value = await pacientesService.getById(pacienteId.value)
@@ -514,14 +482,16 @@ const loadData = async () => {
 
     if (todosProfesores.value.length === 1) {
       form.profesorId = todosProfesores.value[0]?.id || 0
+      profesorSeleccionadoId.value = form.profesorId
     }
 
-    if (todasEspecialidades.value.length === 1) {
-      form.especialidadId = todasEspecialidades.value[0]?.id || 0
+    if (especialidadesFiltradas.value.length === 1) {
+      form.especialidadId = especialidadesFiltradas.value[0]?.id || 0
+      especialidadSeleccionadaId.value = form.especialidadId
     }
   } catch (error) {
     console.error('Error cargando datos:', error)
-    loadError.value = 'Error cargando datos'
+    loadError.value = `No se pudo cargar el formulario. ${getErrorMessage(error)}`
   } finally {
     isLoading.value = false
   }
@@ -614,6 +584,8 @@ const clearPaciente = () => {
 }
 
 const handleSubmit = async () => {
+	if (isSaving.value) return
+	saveError.value = ''
 	if (!isFormValid.value) {
 		touched.profesorId = true
 		touched.especialidadId = true
@@ -711,7 +683,8 @@ const handleSubmit = async () => {
 		router.push({ name: 'estudiantes-pacientes' })
 	} catch (error) {
     console.error('Error guardando caso clínico:', error)
-		toast.error('No se pudo guardar el caso clinico')
+		saveError.value = getErrorMessage(error)
+		toast.error(saveError.value)
 	} finally {
 		isSaving.value = false
 		isSavingOdontograma.value = false
