@@ -38,8 +38,9 @@
 }
 
 .page-state.error {
-	background-color: #fee2e2;
-	color: #b91c1c;
+	background-color: color-mix(in srgb, var(--color-error) 10%, var(--color-surface));
+	border: 1px solid color-mix(in srgb, var(--color-error) 25%, var(--color-border));
+	color: var(--color-error);
 }
 
 .page-content {
@@ -75,13 +76,13 @@
 }
 
 .case-progress__label strong {
-	color: var(--color-primary);
+	color: var(--color-primary-light);
 }
 
 .case-progress__pending {
 	margin: 0.45rem 0 0;
 	color: var(--color-text-secondary);
-	font-size: 0.68rem;
+	font-size: 0.75rem;
 	line-height: 1.35;
 	overflow-wrap: anywhere;
 }
@@ -116,6 +117,7 @@
 	display: flex;
 	align-items: center;
 	gap: 0.85rem;
+	min-width: 0;
 }
 
 .patient-avatar {
@@ -139,6 +141,7 @@
 	font-size: 1.05rem;
 	font-weight: 700;
 	color: var(--color-text-primary);
+	overflow-wrap: anywhere;
 }
 
 .patient-title {
@@ -189,9 +192,16 @@
 	color: var(--input-text);
 }
 
+.search-row input:focus {
+	outline: 2px solid var(--color-primary-light);
+	outline-offset: 1px;
+	border-color: var(--input-border-focus);
+}
+
 .search-error {
-	color: #b91c1c;
-	background-color: #fee2e2;
+	color: var(--color-error);
+	background-color: color-mix(in srgb, var(--color-error) 10%, var(--color-surface));
+	border: 1px solid color-mix(in srgb, var(--color-error) 25%, var(--color-border));
 	padding: 0.5rem 0.75rem;
 	border-radius: 0.5rem;
 }
@@ -225,6 +235,11 @@
 	display: block;
 	font-size: 0.8rem;
 	color: var(--color-text-secondary);
+}
+
+.search-item > div {
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 .patient-info {
@@ -442,9 +457,9 @@
 .form-field input:focus,
 .form-field select:focus,
 .form-field textarea:focus {
-	outline: none;
+	outline: 2px solid var(--color-primary-light);
+	outline-offset: 1px;
 	border-color: var(--input-border-focus);
-	box-shadow: 0 0 0 2px rgba(45, 90, 61, 0.15);
 }
 
 .form-field.is-invalid input,
@@ -549,7 +564,7 @@
 
 .help-text {
 	display: block;
-	font-size: 0.8rem;
+	font-size: 0.875rem;
 	margin-top: 0.35rem;
 	padding: 0.35rem 0.5rem;
 	border-radius: 0.35rem;

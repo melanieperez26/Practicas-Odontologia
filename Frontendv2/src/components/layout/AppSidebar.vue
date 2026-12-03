@@ -133,7 +133,7 @@ const visibleSections = computed(() => {
 
 .sidebar-toggle:hover {
   background: var(--color-primary);
-  color: white;
+  color: var(--color-text-inverse);
   border-color: var(--color-primary);
 }
 
@@ -199,7 +199,7 @@ const visibleSections = computed(() => {
 
 .nav-item.active {
   background: var(--color-primary);
-  color: white;
+  color: var(--color-text-inverse);
 }
 
 .nav-item i {

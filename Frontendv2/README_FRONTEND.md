@@ -105,9 +105,9 @@ src/
 
 ### Dashboard
 - **Ruta**: `/dashboard` (protegida)
-- **Funcionalidad**: Pantalla principal post-login
-- **Información**: Datos del usuario autenticado
-- **Navegación**: Header con opciones de tema y logout
+- **Funcionalidad**: Inicio personalizado con accesos rápidos a pacientes, agenda y perfil
+- **Información**: Nombre, rol, correo e identificador del usuario autenticado
+- **Navegación**: Header con opciones de tema y logout, más sidebar según rol
 
 ### Sistema de Temas
 - **Implementación**: CSS Variables + composable
