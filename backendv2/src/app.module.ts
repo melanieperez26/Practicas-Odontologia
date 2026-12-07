@@ -27,6 +27,11 @@ import { APP_GUARD } from '@nestjs/core';
 function validateEnv(config: Record<string, unknown>) {
   const databaseUrl = String(config.DATABASE_URL || '').trim();
   const jwtSecret = String(config.JWT_SECRET || '').trim();
+  const nodeEnv = String(config.NODE_ENV || 'development');
+  const corsOrigins = String(config.CORS_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 
   if (!databaseUrl) {
     throw new Error('DATABASE_URL es obligatoria');
@@ -34,6 +39,27 @@ function validateEnv(config: Record<string, unknown>) {
 
   if (jwtSecret.length < 32) {
     throw new Error('JWT_SECRET debe tener al menos 32 caracteres');
+  }
+
+  if (nodeEnv === 'production' && corsOrigins.length === 0) {
+    throw new Error('CORS_ORIGINS es obligatoria en producción');
+  }
+
+  const allowedProtocols =
+    nodeEnv === 'production' ? ['https:'] : ['http:', 'https:'];
+  for (const origin of corsOrigins) {
+    const parsedOrigin = new URL(origin);
+    if (
+      origin === '*' ||
+      !allowedProtocols.includes(parsedOrigin.protocol) ||
+      parsedOrigin.origin !== origin
+    ) {
+      throw new Error(
+        nodeEnv === 'production'
+          ? 'CORS_ORIGINS debe contener orígenes HTTPS válidos en producción'
+          : 'CORS_ORIGINS debe contener orígenes HTTP/HTTPS válidos',
+      );
+    }
   }
 
   return config;
