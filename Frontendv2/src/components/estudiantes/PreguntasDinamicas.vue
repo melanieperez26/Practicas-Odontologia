@@ -1,6 +1,6 @@
 <template>
 	<div v-if="preguntas.length > 0" class="preguntas-dinamicas">
-		<h3 class="form-section-title"><span class="form-section-number">07</span>Preguntas específicas</h3>
+		<h3 v-if="showHeading" class="form-section-title"><span class="form-section-number">07</span>Preguntas específicas</h3>
 		<div class="form-grid">
 			<div
 				v-for="pregunta in preguntas"
@@ -112,11 +112,13 @@ interface Props {
 	preguntas: PreguntaClinica[]
 	disabled?: boolean
 	showValidationErrors?: boolean
+	showHeading?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
 	disabled: false,
-	showValidationErrors: false
+	showValidationErrors: false,
+	showHeading: true
 })
 
 const emit = defineEmits<{
