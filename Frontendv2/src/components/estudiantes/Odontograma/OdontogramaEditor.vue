@@ -17,7 +17,6 @@
         <span class="odontograma-count">{{ filasSeleccionadas.length }} registros</span>
       </div>
     </div>
-
     <div class="legend">
       <span v-for="cara in caras" :key="cara.codigo" class="legend-item">
         <strong>{{ cara.codigo }}</strong>
@@ -37,18 +36,29 @@
     </div>
 
     <div class="odontograma-grid">
-      <article v-for="diente in dientesFDI" :key="diente" class="diente-card"
-        :class="{ 'pieza-activa': seleccion?.diente === diente, 'diente-temporal': /^([5-8][1-5])$/.test(diente) }">
+      <article
+        v-for="diente in dientesFDI"
+        :key="diente"
+        class="diente-card"
+        :class="{
+          'pieza-activa': seleccion?.diente === diente,
+          'diente-temporal': /^([5-8][1-5])$/.test(diente)
+        }"
+      >
         <header>
-          <button v-if="sincronizado" type="button" class="pieza-btn"
+          <button
+            v-if="sincronizado"
+            type="button"
+            class="pieza-btn"
             :aria-label="`Seleccionar pieza ${diente}`"
             :aria-pressed="seleccion?.diente === diente"
-            @click="emit('seleccionar', { diente })">{{ diente }}</button>
+            @click="emit('seleccionar', { diente })"
+          >{{ diente }}</button>
           <template v-else>{{ diente }}</template>
         </header>
         <div class="caras-grid">
           <button
-            v-for="cara in caras"
+            v-for="cara in getCarasPorDiente(diente)"
             :key="`${diente}-${cara.codigo}`"
             type="button"
             class="cara-btn"
@@ -145,7 +155,7 @@
 import { computed, useId } from 'vue'
 import type { DienteOdontogramaInput } from '@/types/odontograma.types'
 import type { SeleccionDental } from '@/composables/useOdontograma'
-import { caras, condiciones } from './catalogoOdontograma'
+import { caras, condiciones, getCarasPorDiente } from './catalogoOdontograma'
 import { ALL_TEETH } from './modelo3d/fdi'
 
 export type TipoDenticion = 'PERMANENTE' | 'TEMPORAL' | 'MIXTA'
@@ -180,11 +190,10 @@ const emit = defineEmits<{
   (e: 'update:tipoDenticion', value: TipoDenticion): void
 }>()
 
+const DIENTES_PERMANENTES = ALL_TEETH.map(({ fdi }) => fdi)
 const DIENTES_TEMPORALES_SUPERIOR = ['55', '54', '53', '52', '51', '61', '62', '63', '64', '65']
 const DIENTES_TEMPORALES_INFERIOR = ['85', '84', '83', '82', '81', '71', '72', '73', '74', '75']
 const DIENTES_TEMPORALES = [...DIENTES_TEMPORALES_SUPERIOR, ...DIENTES_TEMPORALES_INFERIOR]
-const DIENTES_PERMANENTES = ALL_TEETH.map(({ fdi }) => fdi)
-
 const dientesFDI = computed(() => {
   if (props.tipoDenticion === 'TEMPORAL') return DIENTES_TEMPORALES
   if (props.tipoDenticion === 'MIXTA') return [...DIENTES_PERMANENTES, ...DIENTES_TEMPORALES]

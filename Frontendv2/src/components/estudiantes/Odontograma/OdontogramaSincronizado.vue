@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, h, ref, useId, watch } from 'vue'
 import type { useOdontograma } from '@/composables/useOdontograma'
 import OdontogramaEditor from './OdontogramaEditor.vue'
-import { caras, condiciones } from './catalogoOdontograma'
+import { caras, condiciones, getCarasPorDiente } from './catalogoOdontograma'
 
 const props = defineProps<{ estado: ReturnType<typeof useOdontograma>; disabled?: boolean }>()
 const Odontograma3DViewer = defineAsyncComponent({
@@ -13,12 +13,17 @@ const Odontograma3DViewer = defineAsyncComponent({
 })
 const { dientes, observacionGeneral, conclusion, seleccion, pieza, caraActiva,
   seleccionar, editarCara, quitarCara } = props.estado
-const carasDisponibles = computed(() => [
-  ...caras,
-  ...(pieza.value?.caras ?? [])
-    .filter(({ cara }) => !caras.some(({ codigo }) => codigo === cara))
-    .map(({ cara }) => ({ codigo: cara, nombre: cara })),
-])
+const carasDisponibles = computed(() => {
+  const carasDeLaPieza = seleccion.value
+    ? getCarasPorDiente(seleccion.value.diente)
+    : caras
+  return [
+    ...carasDeLaPieza,
+    ...(pieza.value?.caras ?? [])
+      .filter(({ cara }) => !carasDeLaPieza.some(({ codigo }) => codigo === cara))
+      .map(({ cara }) => ({ codigo: cara, nombre: cara })),
+  ]
+})
 const condicionesPorCara = computed(() => new Map(
   pieza.value?.caras.map(({ cara, condicion }) => [cara, condicion || 'SIN_HALLAZGO']),
 ))
@@ -26,6 +31,7 @@ const colores = new Map(condiciones.map(({ value, color }) => [value, color]))
 const camposId = useId()
 type TipoDenticionLocal = 'PERMANENTE' | 'TEMPORAL' | 'MIXTA'
 const tipoDenticion = ref<TipoDenticionLocal>('PERMANENTE')
+const seleccionTemporal = computed(() => !!seleccion.value && /^([5-8][1-5])$/.test(seleccion.value.diente))
 
 const esPiezaTemporal = (diente: string) => /^([5-8][1-5])$/.test(diente)
 
@@ -56,8 +62,15 @@ watch(
       />
 
       <aside class="panel-3d" aria-label="Controles del odontograma 3D">
+        <p
+          v-if="tipoDenticion === 'TEMPORAL' || seleccionTemporal"
+          class="odontograma-3d-info"
+          role="status"
+        >
+          El visor 3D representa piezas permanentes. Registra las piezas temporales en el odontograma 2D.
+        </p>
         <Odontograma3DViewer
-          v-if="tipoDenticion !== 'TEMPORAL'"
+          v-else
           :seleccion="seleccion?.diente ?? null"
           :dientes="dientes"
           integrado
@@ -153,6 +166,14 @@ watch(
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
+}
+.odontograma-3d-info {
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-info);
+  background: var(--color-background-secondary);
+  color: var(--color-text-secondary);
 }
 .superficies {
   display: flex;
