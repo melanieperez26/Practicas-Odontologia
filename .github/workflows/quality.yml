@@ -1,0 +1,46 @@
+name: Quality and security checks
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 9 * * 1'
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+          cache-dependency-path: Frontendv2/package-lock.json
+      - run: npm ci
+        working-directory: Frontendv2
+      - run: npm audit --audit-level=moderate
+        working-directory: Frontendv2
+      - run: npm run build
+        working-directory: Frontendv2
+      - run: npx eslint src --no-fix
+        working-directory: Frontendv2
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+          cache-dependency-path: backendv2/package-lock.json
+      - run: npm ci
+        working-directory: backendv2
+      - run: npm audit --audit-level=moderate
+        working-directory: backendv2
+      - run: npx prisma generate
+        working-directory: backendv2
+      - run: npm run build
+        working-directory: backendv2
+      - run: npm test -- --runInBand
+        working-directory: backendv2
