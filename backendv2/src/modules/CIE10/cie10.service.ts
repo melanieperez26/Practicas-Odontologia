@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
-import ExcelJS from 'exceljs';
+import * as ExcelJS from 'exceljs';
 import { CreateCie10Dto, ListCie10Dto, UpdateCie10Dto } from './dto';
 import { readFirstWorksheetRows } from '../../common/utils/excel';
 import type { Multer } from 'multer';
