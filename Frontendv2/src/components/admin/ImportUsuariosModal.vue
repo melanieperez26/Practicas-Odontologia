@@ -44,7 +44,7 @@
                 <input 
                   ref="fileInput" 
                   type="file" 
-                  accept=".xlsx,.xls" 
+                  accept=".xlsx"
                   @change="handleFileSelect" 
                   hidden
                 />
@@ -58,7 +58,7 @@
                   <button class="btn btn-primary" type="button" @click="openFileDialog">
                     Seleccionar archivo
                   </button>
-                  <p class="upload-hint">Formatos aceptados: .xlsx, .xls</p>
+                  <p class="upload-hint">Formato aceptado: .xlsx. Tamaño máximo: 10 MB.</p>
                 </div>
 
                 <div v-else class="file-preview">
@@ -232,8 +232,26 @@ const openFileDialog = () => {
 const handleFileSelect = (event: Event) => {
   const target = event.target as HTMLInputElement
   if (target.files && target.files[0]) {
-    selectedFile.value = target.files[0]
+    const file = target.files[0]
+    if (!validateFile(file)) {
+      selectedFile.value = null
+      target.value = ''
+      return
+    }
+    selectedFile.value = file
   }
+}
+
+const validateFile = (file: File) => {
+  if (!file.name.toLowerCase().endsWith('.xlsx')) {
+    toast.warning('Selecciona un archivo Excel .xlsx')
+    return false
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    toast.warning('El archivo no puede superar los 10 MB')
+    return false
+  }
+  return true
 }
 
 const handleDrop = (event: DragEvent) => {
@@ -242,11 +260,10 @@ const handleDrop = (event: DragEvent) => {
   if (event.dataTransfer?.files && event.dataTransfer.files[0]) {
     const file = event.dataTransfer.files[0]
     
-    // Validar extensión
-    if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+    if (validateFile(file)) {
       selectedFile.value = file
     } else {
-      toast.warning('Por favor selecciona un archivo Excel válido (.xlsx o .xls)')
+      selectedFile.value = null
     }
   }
 }

@@ -16,23 +16,60 @@ type Actor = {
   roleName: string;
 };
 
+const FILE_FORMATS: Record<
+  string,
+  { extensions: string[]; signature: (buffer: Buffer) => boolean }
+> = {
+  'application/pdf': {
+    extensions: ['.pdf'],
+    signature: (buffer) => buffer.subarray(0, 5).toString('ascii') === '%PDF-',
+  },
+  'image/jpeg': {
+    extensions: ['.jpg', '.jpeg'],
+    signature: (buffer) =>
+      buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff,
+  },
+  'image/png': {
+    extensions: ['.png'],
+    signature: (buffer) =>
+      buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+  },
+  'image/webp': {
+    extensions: ['.webp'],
+    signature: (buffer) =>
+      buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP',
+  },
+  'application/msword': {
+    extensions: ['.doc'],
+    signature: (buffer) =>
+      buffer.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])),
+  },
+  'application/vnd.ms-excel': {
+    extensions: ['.xls'],
+    signature: (buffer) =>
+      buffer.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])),
+  },
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': {
+    extensions: ['.docx'],
+    signature: (buffer) => buffer.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04])),
+  },
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
+    extensions: ['.xlsx'],
+    signature: (buffer) => buffer.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04])),
+  },
+  'text/plain': {
+    extensions: ['.txt'],
+    signature: (buffer) => !buffer.includes(0),
+  },
+};
+
 @Injectable()
 export class ArchivosService {
   private readonly uploadDir = join(process.cwd(), 'uploads', 'archivos');
   private readonly areaEstudiantesEntidadTipo = 'AREA_ESTUDIANTES';
   private readonly areaEstudiantesEntidadId = 1;
-  private readonly mimeTypesPermitidos = new Set([
-    'application/pdf',
-    'image/jpeg',
-    'image/png',
-    'image/webp',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/vnd.ms-excel',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'text/plain',
-  ]);
-
   constructor(private readonly prisma: PrismaService) {}
 
   async upload(
@@ -44,9 +81,7 @@ export class ArchivosService {
       throw new BadRequestException('Debe adjuntar un archivo en el campo file');
     }
 
-    if (!this.mimeTypesPermitidos.has(file.mimetype)) {
-      throw new BadRequestException('Tipo de archivo no permitido');
-    }
+    this.validateUploadedFile(file);
 
     const actor = await this.getActor(actorId);
     const entidadTipo = this.normalizeEntityType(dto.entidadTipo);
@@ -401,6 +436,20 @@ export class ArchivosService {
 
   private async ensureUploadDirExists() {
     await mkdir(this.uploadDir, { recursive: true });
+  }
+
+  private validateUploadedFile(file: Express.Multer.File) {
+    const format = FILE_FORMATS[file.mimetype];
+    const extension = extname(file.originalname).toLowerCase();
+
+    if (
+      !Buffer.isBuffer(file.buffer) ||
+      !format ||
+      !format.extensions.includes(extension) ||
+      !format.signature(file.buffer)
+    ) {
+      throw new BadRequestException('El tipo o contenido del archivo no es válido');
+    }
   }
 
   private normalizeEntityType(value: string): string {

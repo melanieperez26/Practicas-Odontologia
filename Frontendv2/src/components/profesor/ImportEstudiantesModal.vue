@@ -57,7 +57,7 @@
                 <input 
                   ref="fileInput" 
                   type="file" 
-                  accept=".xlsx,.xls" 
+                  accept=".xlsx"
                   @change="handleFileSelect" 
                   hidden
                 />
@@ -71,7 +71,7 @@
                   <button class="btn btn-primary" type="button" @click="openFileDialog">
                     Seleccionar archivo
                   </button>
-                  <p class="upload-hint">Formatos aceptados: .xlsx, .xls</p>
+                  <p class="upload-hint">Formato aceptado: .xlsx. Tamaño máximo: 10 MB.</p>
                 </div>
 
                 <div v-else class="file-preview">
@@ -249,9 +249,27 @@ const openFileDialog = () => {
 const handleFileSelect = (event: Event) => {
   const target = event.target as HTMLInputElement
   if (target.files && target.files[0]) {
-    selectedFile.value = target.files[0]
+    const file = target.files[0]
+    const error = validateFile(file)
+    if (error) {
+      selectedFile.value = null
+      validationError.value = error
+      target.value = ''
+      return
+    }
+    selectedFile.value = file
     validationError.value = null
   }
+}
+
+const validateFile = (file: File): string | null => {
+  if (!file.name.toLowerCase().endsWith('.xlsx')) {
+    return 'Selecciona un archivo Excel .xlsx'
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    return 'El archivo no puede superar los 10 MB'
+  }
+  return null
 }
 
 const handleDrop = (event: DragEvent) => {
@@ -260,12 +278,13 @@ const handleDrop = (event: DragEvent) => {
   if (event.dataTransfer?.files && event.dataTransfer.files[0]) {
     const file = event.dataTransfer.files[0]
     
-    // Validar extensión
-    if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+    const error = validateFile(file)
+    if (!error) {
       selectedFile.value = file
       validationError.value = null
     } else {
-      validationError.value = 'Por favor selecciona un archivo Excel válido (.xlsx o .xls)'
+      selectedFile.value = null
+      validationError.value = error
     }
   }
 }
