@@ -10,12 +10,10 @@ La regla principal es separar dos cosas:
 
 ## Estado actual
 
-En noviembre de 2026, `npm audit --omit=dev` reporta 6 vulnerabilidades de producción:
-- 2 altas.
-- 4 moderadas.
-
-Las vulnerabilidades compatibles se actualizaron sin cambios principales automáticos.
-No se considera el backend listo para datos clínicos reales hasta resolver las vulnerabilidades que requieren actualizar versiones mayores.
+Revisión del 6 de diciembre de 2026:
+- `npm audit` reporta cero vulnerabilidades en el backend y sus dependencias de desarrollo.
+- Las dependencias se actualizaron de forma controlada, sin `npm audit fix --force`.
+- El frontend también reporta cero vulnerabilidades tras las actualizaciones compatibles.
 
 ## Superficies de riesgo reales
 
@@ -27,8 +25,8 @@ No se considera el backend listo para datos clínicos reales hasta resolver las 
 
 ### Subida de archivos
 
-- Las cargas usan `multer` con límites de tamaño.
-- Se restringen tipos MIME permitidos.
+- Las cargas requieren autenticación, tienen límites de tamaño y verifican extensión, MIME y firma básica del archivo.
+- Los archivos Excel se limitan a `.xlsx` y 10 MB; el lector limita las hojas a 10 000 filas de datos y 50 columnas.
 - Las rutas de subida deben seguir siendo consideradas una superficie de ataque y no exponerse sin autenticación.
 
 ### Archivos Excel
@@ -36,6 +34,13 @@ No se considera el backend listo para datos clínicos reales hasta resolver las 
 - La importación y exportación de Excel usa `exceljs`.
 - Esta librería reemplazó a la anterior para evitar arrastrar vulnerabilidades conocidas de `xlsx`.
 - Los archivos subidos siguen necesitando validación de tamaño, tipo y contenido.
+
+### Autenticación y permisos
+
+- El endpoint de inicio de sesión tiene un límite de 10 intentos por minuto; además, existe un límite general para la API.
+- Los cambios de CIE10 e importaciones quedan reservados al rol administrador.
+- La configuración de producción exige `CORS_ORIGINS` explícito y solo acepta orígenes HTTP/HTTPS válidos.
+- El JWT del frontend aún se guarda en `localStorage`. Migrarlo a cookies `HttpOnly` requiere definir dominios y protección CSRF; no se cambió en esta iteración.
 
 ### Base de datos
 
@@ -74,4 +79,4 @@ Hay que intervenir si aparece alguno de estos casos:
 
 ## Última revisión
 
-Junio 2026
+6 de diciembre de 2026

@@ -20,6 +20,22 @@ Esta es la versión 2 del frontend del Sistema Odontológico de la Facultad de O
 - Variables CSS centralizadas para fácil personalización
 - Identidad visual consistente con la institución
 
+### 🪟 Formularios y diálogos
+- Los formularios de creación, edición, importación e historial se muestran como vistas superpuestas de pantalla completa.
+- Las ventanas mantienen un marco rectangular y una distribución uniforme de encabezado, contenido y acciones.
+- Al abrirlos, la página de fondo queda bloqueada y se puede volver a ella desde el control de cierre del formulario.
+- El contenido conserva su propio desplazamiento cuando no cabe en la ventana.
+
+### 🦷 Odontograma y caso clínico
+- El odontograma 2D conserva la cuadrícula de piezas y permite registrar dentición permanente, temporal o mixta con numeración FDI.
+- Las caras se seleccionan directamente en la cuadrícula; las piezas anteriores distinguen la cara incisal de la oclusal.
+- El visor 3D continúa representando las piezas permanentes.
+- El formulario de caso clínico organiza sus apartados en secciones desplegables y abre una sección si contiene un campo inválido.
+
+### ⚡ Rendimiento y validaciones
+- El visor 3D se divide en un paquete independiente y se carga bajo demanda.
+- La búsqueda CIE10 espera a que termine la escritura, usa páginas de 50 registros y evita aplicar respuestas antiguas.
+
 ### 🔧 Arquitectura Limpia
 - **Composables**: Lógica reutilizable (useTheme, useAuth)
 - **Stores**: Manejo de estado con Pinia
