@@ -198,7 +198,13 @@
 
 							<div class="form-field">
 								<label for="estudiante">Estudiante responsable</label>
-								<input id="estudiante" type="text" :value="estudianteNombre" disabled />
+								<select v-if="esAdmin" id="estudiante" v-model.number="estudianteAsignado" required>
+									<option :value="0" disabled>Seleccione estudiante</option>
+									<option v-for="estudiante in estudiantes" :key="estudiante.id" :value="estudiante.id">
+										{{ estudiante.nombre }} {{ estudiante.apellido }}
+									</option>
+								</select>
+								<input v-else id="estudiante" type="text" :value="estudianteNombre" disabled />
 							</div>
 						</div>
 					</div>
@@ -643,6 +649,7 @@ import { archivosService } from '@/services/common/archivos.service'
 import OdontogramaSincronizado from '@/components/estudiantes/Odontograma/OdontogramaSincronizado.vue'
 import PreguntasDinamicas from '@/components/estudiantes/PreguntasDinamicas.vue'
 import type { PacienteSeleccion } from '@/types/pacientes.types'
+import { usuariosService, type EstudianteActivo } from '@/services/Admin/usuarios.service'
 import type { Especialidad } from '@/types/especialidades.types'
 import type { CrearCasoClinicoDto } from '@/types/casosClinicos.types'
 import { useOdontograma } from '@/composables/useOdontograma'
@@ -697,7 +704,10 @@ const touched = reactive({
 })
 
 const pacienteId = computed(() => Number(route.query.pacienteId || 0))
-const estudianteId = computed(() => authStore.user?.id || 0)
+const esAdmin = computed(() => authStore.hasRole('ADMIN'))
+const estudiantes = ref<EstudianteActivo[]>([])
+const estudianteAsignado = ref(0)
+const estudianteId = computed(() => esAdmin.value ? estudianteAsignado.value : authStore.user?.id || 0)
 const estudianteNombre = computed(() => authStore.fullName || 'Estudiante')
 const pacienteSeleccionadoId = computed(() => paciente.value?.id || 0)
 
@@ -771,7 +781,7 @@ const formChecks = computed(() => {
 			'seleccionar un paciente activo',
 			pacienteSeleccionadoId.value > 0 && paciente.value?.activo !== false,
 		],
-		['iniciar sesión', estudianteId.value > 0],
+		['estudiante responsable', estudianteId.value > 0],
 		['profesor asignado', todosProfesores.value.some((profesor) => profesor.id === form.profesorId)],
 		['especialidad', form.especialidadId > 0],
 		['profesor/especialidad compatible', isValidCombination.value],
@@ -822,10 +832,12 @@ const loadData = async () => {
 	loadError.value = null
 	profesoresError.value = null
 	try {
-		const [especialidadesResponse, profesores] = await Promise.all([
+		const [especialidadesResponse, profesores, estudiantesActivos] = await Promise.all([
 			especialidadesService.getAll(),
 			casosClinicosService.getProfesoresElegibles(),
+			esAdmin.value ? usuariosService.listarEstudiantesActivos() : Promise.resolve([]),
 		])
+		estudiantes.value = estudiantesActivos
 
 		todasEspecialidades.value = especialidadesResponse
 		todosProfesores.value = profesores

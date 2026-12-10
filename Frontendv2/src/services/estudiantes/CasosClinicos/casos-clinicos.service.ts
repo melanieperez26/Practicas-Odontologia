@@ -23,6 +23,11 @@ export interface ProfesorElegible {
 }
 
 export const casosClinicosService = {
+  async getAll(estado?: string): Promise<CasoClinicoListItem[]> {
+    const response = await apiClient.get<CasoClinicoListItem[]>(BASE_URL, { params: { estado } })
+    return response.data
+  },
+
   async getProfesoresElegibles(): Promise<ProfesorElegible[]> {
     const response = await apiClient.get<ProfesorElegible[]>(`${BASE_URL}/profesores-elegibles`)
     return response.data

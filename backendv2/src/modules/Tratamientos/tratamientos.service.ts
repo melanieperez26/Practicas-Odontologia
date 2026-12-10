@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CreateTratamientoDto } from './dto';
 import { RoleEnum } from '../../common/enums/roles.enum';
@@ -47,6 +47,14 @@ export class TratamientosService {
     await this.ensureCatalogoCodigos(dto.cie10Codigo, dto.procedimientoCodigo);
 
     return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.casoClinico.updateMany({
+        where: { id: casoClinicoId, estado: caso.estado },
+        data: { fechaActualizacion: new Date() },
+      });
+      if (count !== 1) {
+        throw new ConflictException('El estado del caso cambió. Actualice la vista y vuelva a intentarlo.');
+      }
+
       const tratamiento = await tx.tratamiento.create({
         data: {
           casoClinicoId,
@@ -91,13 +99,6 @@ export class TratamientosService {
           },
         });
       }
-
-      await tx.casoClinico.update({
-        where: { id: casoClinicoId },
-        data: {
-          estado: caso.estado === 'EN_REVISION' ? 'EN_TRATAMIENTO' : caso.estado,
-        },
-      });
 
       return {
         tratamiento,
@@ -163,6 +164,10 @@ export class TratamientosService {
       // Estudiante propietario.
     } else {
       throw new ForbiddenException('No tienes permisos para operar sobre este caso clínico');
+    }
+
+    if (rejectIfRejected && caso.estado === 'EN_REVISION') {
+      throw new BadRequestException('El caso aún está en revisión. Espere la aprobación docente.');
     }
 
     if (

@@ -111,7 +111,7 @@
                   <button
                     class="btn btn-link"
                     type="button"
-                    @click.stop="handleVerDetalleCaso(caso.id, caso.paciente?.id)"
+                    @click.stop="handleSelectCaso(caso.id)"
                   >
                     Ver detalle
                   </button>
@@ -254,7 +254,7 @@
           </div>
 
           <!-- Formulario para nueva observación -->
-          <div v-if="casoSeleccionado.estado === 'EN_REVISION'" class="observacion-form">
+          <div v-if="casoSeleccionado.estado === 'EN_REVISION' && !authStore.hasRole('ADMIN')" class="observacion-form">
             <h4>Agregar observación</h4>
             <textarea
               v-model="nuevaObservacion"
@@ -274,6 +274,14 @@
         </div>
 
         <!-- Card: Acciones -->
+        <div v-if="authStore.hasRole('ADMIN') && casoSeleccionado.estado === 'EN_TRATAMIENTO'" class="card acciones-card">
+          <div class="card-content">
+            <button class="btn btn-secondary" type="button" :disabled="isSaving" @click="devolverARevision">
+              Devolver a revisión docente
+            </button>
+          </div>
+        </div>
+
         <div v-if="casoSeleccionado.estado === 'EN_REVISION'" class="card acciones-card">
           <div class="card-header">
             <h3>Decisión</h3>
@@ -367,7 +375,9 @@ const cargarCasos = async () => {
     }
 
     const estado = filtroEstado.value === 'all' ? undefined : filtroEstado.value
-    casos.value = await casosClinicosService.getByProfesor(profesorId, estado)
+    casos.value = authStore.hasRole('ADMIN')
+      ? await casosClinicosService.getAll(estado)
+      : await casosClinicosService.getByProfesor(profesorId, estado)
   } catch (error) {
     toast.error(getErrorMessage(error))
   } finally {
@@ -378,7 +388,7 @@ const cargarCasos = async () => {
 const cargarDetalleCaso = async (casoId: number) => {
   try {
     casoSeleccionado.value = await casosClinicosService.getById(casoId)
-    calificacion.value = casoSeleccionado.value.calificacion || undefined
+    calificacion.value = casoSeleccionado.value.calificacion ?? undefined
   } catch {
     toast.error('No se pudo cargar el detalle del caso')
   }
@@ -396,11 +406,6 @@ const abrirHistorialPaciente = async (pacienteId?: number) => {
 
   pacienteHistorialId.value = pacienteId
   isHistorialModalOpen.value = true
-}
-
-const handleVerDetalleCaso = async (casoId: number, pacienteId?: number) => {
-  await handleSelectCaso(casoId)
-  await abrirHistorialPaciente(pacienteId)
 }
 
 const handleFiltroChange = async () => {
@@ -430,10 +435,28 @@ const handleAgregarObservacion = async () => {
 
     // Recargar el detalle del caso
     await cargarDetalleCaso(casoSeleccionado.value.id)
+    return true
+  } catch (error) {
+    toast.error(getErrorMessage(error))
+    return false
+  } finally {
+    isSavingObservacion.value = false
+  }
+}
+
+const devolverARevision = async () => {
+  if (!casoSeleccionado.value || !confirm('¿Devolver este caso al buzón del profesor asignado?')) return
+
+  isSaving.value = true
+  try {
+    await casosClinicosService.updateEstado(casoSeleccionado.value.id, { estado: 'EN_REVISION' })
+    casoSeleccionado.value = null
+    await cargarCasos()
+    toast.success('El caso volvió a revisión docente')
   } catch (error) {
     toast.error(getErrorMessage(error))
   } finally {
-    isSavingObservacion.value = false
+    isSaving.value = false
   }
 }
 
@@ -462,7 +485,8 @@ const handleAprobar = async () => {
 const handleRechazar = async () => {
   if (!casoSeleccionado.value) return
 
-  if (!nuevaObservacion.value.trim()) {
+  const requiereObservacion = !authStore.hasRole('ADMIN')
+  if (requiereObservacion && !nuevaObservacion.value.trim()) {
     toast.error('Debes agregar una observación antes de rechazar el caso')
     return
   }
@@ -472,8 +496,7 @@ const handleRechazar = async () => {
   try {
     isSaving.value = true
 
-    // Primero agregar la observación
-    await handleAgregarObservacion()
+    if (requiereObservacion && !(await handleAgregarObservacion())) return
 
     // Luego rechazar el caso
     await casosClinicosService.updateEstado(casoSeleccionado.value.id, {

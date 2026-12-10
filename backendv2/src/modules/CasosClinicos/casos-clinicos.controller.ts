@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseEnumPipe,
   ParseIntPipe,
   Patch,
   Post,
@@ -12,6 +13,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { EstadoCasoClinico } from '@prisma/client';
 import { CasosClinicosService } from './casos-clinicos.service';
 import { CreateCasoClinicoDto, UpdateEstadoCasoDto, CreateObservacionDto } from './dto';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
@@ -87,9 +89,10 @@ export class CasosClinicosController {
   async findAll(
     @Query('pacienteId') pacienteId: string | undefined,
     @Req() request: AuthenticatedRequest,
+    @Query('estado', new ParseEnumPipe(EstadoCasoClinico, { optional: true })) estado?: EstadoCasoClinico,
   ) {
     const parsedPacienteId = pacienteId ? Number.parseInt(pacienteId, 10) : undefined;
-    return this.service.findAll(parsedPacienteId, request.user);
+    return this.service.findAll(parsedPacienteId, request.user, estado);
   }
 
   @Patch(':id/estado')

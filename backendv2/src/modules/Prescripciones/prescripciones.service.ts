@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CreatePrescripcionDto } from './dto';
 import { RoleEnum } from '../../common/enums/roles.enum';
@@ -40,29 +40,30 @@ export class PrescripcionesService {
   ) {
     const caso = await this.ensureCasoDisponible(casoClinicoId, actor, true);
 
-    const prescripcion = await this.prisma.prescripcion.create({
-      data: {
-        casoClinicoId,
-        medicamento: dto.medicamento.trim(),
-        dosis: dto.dosis.trim(),
-        frecuencia: dto.frecuencia.trim(),
-        duracion: dto.duracion.trim(),
-        concentracion: dto.concentracion.trim(),
-        Nrodefarmacos: dto.Nrodefarmacos,
-        presentacion: dto.presentacion.trim(),
-        viadeadministracion: dto.viadeadministracion.trim(),
-        estado: 'PENDIENTE',
-      },
-    });
-
-    if (caso.estado === 'EN_REVISION') {
-      await this.prisma.casoClinico.update({
-        where: { id: casoClinicoId },
-        data: { estado: 'EN_TRATAMIENTO' },
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.casoClinico.updateMany({
+        where: { id: casoClinicoId, estado: caso.estado },
+        data: { fechaActualizacion: new Date() },
       });
-    }
+      if (count !== 1) {
+        throw new ConflictException('El estado del caso cambió. Actualice la vista y vuelva a intentarlo.');
+      }
 
-    return prescripcion;
+      return tx.prescripcion.create({
+        data: {
+          casoClinicoId,
+          medicamento: dto.medicamento.trim(),
+          dosis: dto.dosis.trim(),
+          frecuencia: dto.frecuencia.trim(),
+          duracion: dto.duracion.trim(),
+          concentracion: dto.concentracion.trim(),
+          Nrodefarmacos: dto.Nrodefarmacos,
+          presentacion: dto.presentacion.trim(),
+          viadeadministracion: dto.viadeadministracion.trim(),
+          estado: 'PENDIENTE',
+        },
+      });
+    });
   }
 
   private async ensureCasoDisponible(
@@ -98,6 +99,10 @@ export class PrescripcionesService {
       // Estudiante propietario.
     } else {
       throw new ForbiddenException('No tienes permisos para operar sobre este caso clínico');
+    }
+
+    if (rejectIfRejected && caso.estado === 'EN_REVISION') {
+      throw new BadRequestException('El caso aún está en revisión. Espere la aprobación docente.');
     }
 
     if (

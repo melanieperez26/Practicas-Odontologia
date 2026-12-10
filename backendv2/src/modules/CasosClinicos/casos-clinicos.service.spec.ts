@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { validate } from 'class-validator';
-import { EstadoCasoClinico } from '@prisma/client';
+import { EstadoCasoClinico, Prisma } from '@prisma/client';
 import { CasosClinicosService } from './casos-clinicos.service';
 import { UpdateEstadoCasoDto } from './dto';
 import { RoleEnum } from '../../common/enums/roles.enum';
@@ -117,6 +117,27 @@ describe('CasosClinicosService access and workflow', () => {
       service.updateEstado(7, { estado: 'APROBADO' } as any, { ...professor, id: 22 }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.casoClinico.update).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects a review if another request changed the case state first', async () => {
+    const prisma = {
+      casoClinico: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 7, estudianteId: student.id, profesorId: professor.id, estado: EstadoCasoClinico.EN_REVISION,
+        }),
+        update: jest.fn().mockRejectedValue(new Prisma.PrismaClientKnownRequestError(
+          'No record was found for an update',
+          { code: 'P2025', clientVersion: Prisma.prismaVersion.client },
+        )),
+      },
+    };
+    const service = new CasosClinicosService(prisma as any);
+
+    await expect(service.updateEstado(7, { estado: EstadoCasoClinico.APROBADO }, professor))
+      .rejects.toMatchObject({ status: 409 });
+    expect(prisma.casoClinico.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 7, estado: EstadoCasoClinico.EN_REVISION },
+    }));
   });
 
   it('preserves administrator access to all Prisma case statuses', async () => {

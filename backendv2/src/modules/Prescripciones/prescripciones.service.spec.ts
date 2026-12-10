@@ -59,7 +59,7 @@ describe('PrescripcionesService access control', () => {
     );
   });
 
-  it.each(['CANCELADO', 'RECHAZADO', 'FINALIZADO'])(
+  it.each(['EN_REVISION', 'CANCELADO', 'RECHAZADO', 'FINALIZADO'])(
     'blocks creating prescriptions in a %s case',
     async (estado) => {
       const prisma = {

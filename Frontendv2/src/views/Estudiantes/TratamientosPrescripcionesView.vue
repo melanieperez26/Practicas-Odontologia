@@ -45,7 +45,7 @@
 
       <div v-else-if="!casosFiltrados.length" class="empty-state">
         <span class="empty-state-icon">📋</span>
-        <p>No tienes casos clínicos registrados.</p>
+        <p>{{ authStore.hasRole('ADMIN') ? 'No hay casos clínicos para mostrar.' : 'No tienes casos clínicos registrados.' }}</p>
       </div>
 
       <div v-else class="table-wrapper">
@@ -84,10 +84,11 @@
                   <button
                     class="btn btn-secondary btn-action"
                     type="button"
-                    :disabled="esCasoBloqueado(caso.estado)"
+                    :disabled="esCasoBloqueado(caso.estado) || caso.estado === 'EN_REVISION'"
+                    :title="caso.estado === 'EN_REVISION' ? 'Espere la aprobación docente' : undefined"
                     @click="abrirTratamientoModal(caso)"
                   >
-                    Tratamiento
+                    {{ caso.estado === 'EN_REVISION' ? 'Pendiente de aprobación' : 'Tratamiento' }}
                   </button>
                   <button
                     class="btn btn-secondary btn-action"
@@ -185,7 +186,9 @@ const cargarCasos = async () => {
 
   try {
     isLoading.value = true
-    casos.value = await casosClinicosService.getByEstudiante(estudianteId)
+    casos.value = authStore.hasRole('ADMIN')
+      ? await casosClinicosService.getAll()
+      : await casosClinicosService.getByEstudiante(estudianteId)
   } catch (error) {
     toast.error(getErrorMessage(error))
   } finally {
@@ -197,7 +200,7 @@ const esCasoBloqueado = (estado: EstadoCasoClinico) =>
   estado === 'RECHAZADO' || estado === 'CANCELADO' || estado === 'FINALIZADO'
 
 const abrirTratamientoModal = (caso: CasoClinicoListItem) => {
-  if (esCasoBloqueado(caso.estado)) {
+  if (esCasoBloqueado(caso.estado) || caso.estado === 'EN_REVISION') {
     toast.warning('Este caso ya no permite crear tratamientos ni prescripciones')
     return
   }

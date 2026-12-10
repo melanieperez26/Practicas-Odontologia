@@ -240,6 +240,7 @@ const prescripcionInline = ref({
 
 const canEdit = computed(() =>
   Boolean(props.caso) &&
+  props.caso?.estado !== 'EN_REVISION' &&
   props.caso?.estado !== 'RECHAZADO' &&
   props.caso?.estado !== 'CANCELADO' &&
   props.caso?.estado !== 'FINALIZADO'

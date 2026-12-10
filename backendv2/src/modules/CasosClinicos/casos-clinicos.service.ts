@@ -1,10 +1,11 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { EstadoCasoClinico } from '@prisma/client';
+import { EstadoCasoClinico, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { RoleEnum } from '../../common/enums/roles.enum';
 import { CreateCasoClinicoDto, UpdateEstadoCasoDto, CreateObservacionDto } from './dto';
@@ -135,9 +136,10 @@ export class CasosClinicosService {
     });
   }
 
-  async findAll(pacienteId: number | undefined, requester: AuthenticatedUser) {
+  async findAll(pacienteId: number | undefined, requester: AuthenticatedUser, estado?: EstadoCasoClinico) {
     const where: Record<string, unknown> = {};
     if (pacienteId !== undefined) where.pacienteId = pacienteId;
+    if (estado) where.estado = estado;
     if (requester.role.nombre === RoleEnum.PROFESOR) where.profesorId = requester.id;
     if (requester.role.nombre === RoleEnum.ESTUDIANTE) where.estudianteId = requester.id;
 
@@ -149,6 +151,9 @@ export class CasosClinicosService {
         profesor: { select: { id: true, nombre: true, apellido: true } },
         estudiante: { select: { id: true, nombre: true, apellido: true } },
         especialidad: { select: { id: true, nombre: true } },
+        observaciones: { select: { id: true } },
+        tratamientos: { select: { id: true } },
+        prescripciones: { select: { id: true } },
       },
     });
   }
@@ -244,19 +249,26 @@ export class CasosClinicosService {
       throw new ForbiddenException('No tiene permisos para cambiar el estado del caso');
     }
 
-    return this.prisma.casoClinico.update({
-      where: { id },
-      data: {
-        estado: dto.estado,
-        ...(dto.calificacion !== undefined && { calificacion: dto.calificacion }),
-      },
-      include: {
-        paciente: { select: { id: true, nombre: true, apellido: true } },
-        profesor: { select: { id: true, nombre: true, apellido: true } },
-        estudiante: { select: { id: true, nombre: true, apellido: true } },
-        especialidad: { select: { id: true, nombre: true } },
-      },
-    });
+    try {
+      return await this.prisma.casoClinico.update({
+        where: { id, estado: caso.estado },
+        data: {
+          estado: dto.estado,
+          ...(dto.calificacion !== undefined && { calificacion: dto.calificacion }),
+        },
+        include: {
+          paciente: { select: { id: true, nombre: true, apellido: true } },
+          profesor: { select: { id: true, nombre: true, apellido: true } },
+          estudiante: { select: { id: true, nombre: true, apellido: true } },
+          especialidad: { select: { id: true, nombre: true } },
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        throw new ConflictException('El estado del caso cambió. Recargue el caso y revise la decisión.');
+      }
+      throw error;
+    }
   }
 
   async createObservacion(dto: CreateObservacionDto, requester: AuthenticatedUser) {

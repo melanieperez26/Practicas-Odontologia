@@ -76,7 +76,7 @@ describe('TratamientosService access control', () => {
     );
   });
 
-  it.each(['CANCELADO', 'RECHAZADO', 'FINALIZADO'])(
+  it.each(['EN_REVISION', 'CANCELADO', 'RECHAZADO', 'FINALIZADO'])(
     'blocks creating treatments in a %s case',
     async (estado) => {
       const prisma = {
