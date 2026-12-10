@@ -27,6 +27,25 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odonto
+          POSTGRES_PASSWORD: odonto_ci
+          POSTGRES_DB: h07_citas_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U odonto -d h07_citas_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://odonto:odonto_ci@localhost:5432/h07_citas_test
+      CITAS_TEST_DATABASE_URL: postgresql://odonto:odonto_ci@localhost:5432/h07_citas_test
+      JWT_SECRET: ci-only-odontologia-jwt-secret-0123456789
+      DEMO_PASSWORD: ci-only-demostracion
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,4 +62,20 @@ jobs:
       - run: npm run build
         working-directory: backendv2
       - run: npm test -- --runInBand
+        working-directory: backendv2
+      - run: npx prisma migrate deploy
+        working-directory: backendv2
+      - run: npm run demo:data
+        working-directory: backendv2
+      - name: Comprobar el arranque de producción
+        working-directory: backendv2
+        run: |
+          npm run start:prod > /tmp/odontologia-start.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          if ! curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 http://localhost:3000/; then
+            cat /tmp/odontologia-start.log
+            exit 1
+          fi
+      - run: npm run test:e2e -- --runInBand
         working-directory: backendv2
