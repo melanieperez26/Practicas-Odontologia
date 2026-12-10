@@ -241,12 +241,12 @@
               class="observacion-item"
             >
               <div class="observacion-header">
-                <strong>{{ obs.docente?.nombre }} {{ obs.docente?.apellido }}</strong>
+                <strong v-if="obs.contenidoEstudiante">{{ casoSeleccionado.estudiante?.nombre }} {{ casoSeleccionado.estudiante?.apellido }}</strong>
+                <strong v-else>{{ obs.docente?.nombre }} {{ obs.docente?.apellido }}</strong>
                 <span class="fecha">{{ formatFecha(obs.fecha) }}</span>
               </div>
               <h5 v-if="obs.titulo">{{ obs.titulo }}</h5>
               <p class="observacion-contenido">{{ obs.descripcion }}</p>
-              <p v-if="obs.contenidoDocente" class="observacion-docente">{{ obs.contenidoDocente }}</p>
             </div>
           </div>
           <div v-else class="observaciones-empty">
