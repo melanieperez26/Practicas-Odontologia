@@ -179,8 +179,8 @@ const quickActions = computed(() => {
 	justify-content: space-between;
 	gap: 2rem;
 	color: white;
-	background: linear-gradient(135deg, #2d6a4f 0%, #40916c 100%);
-	box-shadow: 0 6px 20px rgba(45, 106, 79, 0.14);
+	background: linear-gradient(135deg, #4a7c59 0%, #6b9e84 100%);
+	box-shadow: 0 6px 20px rgba(74, 124, 89, 0.14);
 }
 
 .panel-content {
@@ -283,13 +283,13 @@ const quickActions = computed(() => {
 }
 
 .summary-card div span {
-	color: var(--color-text-secondary);
+	color: #6b7280;
 	font-size: 0.78rem;
 }
 
 .summary-card div strong {
 	margin-top: 0.25rem;
-	color: var(--color-text-primary);
+	color: #111827;
 	font-size: 0.95rem;
 }
 
@@ -348,7 +348,7 @@ const quickActions = computed(() => {
 .panel-heading h2 {
 	margin: 0.25rem 0 0;
 	font-size: 1rem;
-	color: var(--color-text-primary);
+	color: #111827;
 }
 
 .panel-content-inner {
@@ -369,7 +369,7 @@ const quickActions = computed(() => {
 	grid-template-columns: 42px 1fr auto;
 	align-items: center;
 	gap: 0.75rem;
-	color: inherit;
+	color: #111827;
 	text-decoration: none;
 	border: 1px solid var(--color-border-light);
 	border-radius: 0.85rem;
@@ -399,13 +399,13 @@ const quickActions = computed(() => {
 }
 
 .quick-action strong {
-	color: var(--color-text-primary);
+	color: #111827;
 	font-size: 0.9rem;
 }
 
 .quick-action small {
 	margin-top: 0.15rem;
-	color: var(--color-text-muted);
+	color: #6b7280;
 	font-size: 0.75rem;
 }
 
@@ -420,7 +420,7 @@ const quickActions = computed(() => {
 	align-items: center;
 	gap: 0.75rem;
 	margin-top: 1.25rem;
-	padding-bottom: 1rem;
+	padding: 0 1.25rem 1rem 1.25rem;
 	border-bottom: 1px solid var(--color-border-light);
 }
 
@@ -460,6 +460,7 @@ const quickActions = computed(() => {
 	justify-content: space-between;
 	gap: 0.5rem;
 	margin: 1rem 0;
+	padding: 0 1.25rem;
 	color: var(--color-text-secondary);
 	font-size: 0.78rem;
 }
