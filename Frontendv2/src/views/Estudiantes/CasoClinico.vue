@@ -2,11 +2,13 @@
 	<section class="caso-clinico-page">
 		<header class="page-header">
 			<div class="page-title">
-				<h1>Nuevo caso clinico</h1>
-				<p>Completa los datos base del caso clinico antes de continuar.</p>
+				<h1>{{ idCorreccion ? 'Corregir caso clínico' : casoGuardadoId ? 'Completar caso clínico' : 'Nuevo caso clínico' }}</h1>
+				<p v-if="idCorreccion">Actualiza el caso y describe los cambios para la siguiente revisión.</p>
+				<p v-else-if="casoGuardadoId">El caso #{{ casoGuardadoId }} ya existe. Puedes reintentar el odontograma y los adjuntos pendientes desde aquí.</p>
+				<p v-else>Completa los datos base del caso clínico antes de continuar.</p>
 			</div>
 			<div
-				v-if="!isLoading && !loadError"
+				v-if="!isLoading && !loadError && !casoGuardadoId"
 				class="case-progress"
 				:class="{ 'case-progress--complete': isFormValid }"
 			>
@@ -44,7 +46,7 @@
 					</div>
 					<div class="patient-actions">
 						<span class="patient-status">Paciente activo</span>
-						<button class="btn btn-secondary" type="button" @click="clearPaciente">
+						<button v-if="!idCorreccion && !casoGuardadoId" class="btn btn-secondary" type="button" @click="clearPaciente">
 							Cambiar paciente
 						</button>
 					</div>
@@ -92,6 +94,16 @@
 				</ul>
 			</div>
 
+			<section v-if="casoOriginal" class="case-form-section case-form-section__content" aria-labelledby="devolucion-titulo">
+				<h2 id="devolucion-titulo">Observaciones de la revisión</h2>
+				<ul v-if="casoOriginal.observaciones?.some((obs) => obs.contenidoDocente)">
+					<li v-for="obs in casoOriginal.observaciones.filter((item) => item.contenidoDocente)" :key="obs.id">
+						{{ obs.contenidoDocente }}
+					</li>
+				</ul>
+				<p v-else>El profesor no registró una observación.</p>
+			</section>
+
 			<form
 				class="case-form"
 				:class="{ 'is-saving': isSaving }"
@@ -111,7 +123,7 @@
 						</div>
 					</div>
 				</div>
-				<details class="case-form-section" open>
+				<details v-show="!casoGuardadoId" class="case-form-section" open>
 					<summary class="form-section-title">
 						<span class="form-section-number">01</span
 						><span class="form-section-label">Datos administrativos</span>
@@ -132,6 +144,7 @@
 								<select
 									id="profesor"
 									v-model.number="form.profesorId"
+									:disabled="Boolean(idCorreccion)"
 									:aria-invalid="touched.profesorId && form.profesorId === 0"
 									@change="handleProfesorChange"
 									required
@@ -169,6 +182,7 @@
 								<select
 									id="especialidad"
 									v-model.number="form.especialidadId"
+									:disabled="Boolean(idCorreccion)"
 									:aria-invalid="touched.especialidadId && form.especialidadId === 0"
 									@change="handleEspecialidadChange"
 									required
@@ -210,7 +224,7 @@
 					</div>
 				</details>
 
-				<details class="case-form-section" open>
+				<details v-show="!casoGuardadoId" class="case-form-section" open>
 					<summary class="form-section-title">
 						<span class="form-section-number">02</span
 						><span class="form-section-label">Anamnesis</span>
@@ -274,7 +288,7 @@
 					</div>
 				</details>
 
-				<details class="case-form-section">
+				<details v-show="!casoGuardadoId" class="case-form-section">
 					<summary class="form-section-title">
 						<span class="form-section-number">03</span
 						><span class="form-section-label">Signos vitales y antropometría</span>
@@ -342,7 +356,7 @@
 					</div>
 				</details>
 
-				<details class="case-form-section">
+				<details v-show="!casoGuardadoId" class="case-form-section">
 					<summary class="form-section-title">
 						<span class="form-section-number">04</span
 						><span class="form-section-label">Examen físico general</span>
@@ -399,7 +413,7 @@
 					</div>
 				</details>
 
-				<details class="case-form-section">
+				<details v-show="!casoGuardadoId" class="case-form-section">
 					<summary class="form-section-title">
 						<span class="form-section-number">05</span
 						><span class="form-section-label">Examen regional</span>
@@ -459,7 +473,7 @@
 					</div>
 				</details>
 
-				<details class="case-form-section">
+				<details v-show="!casoGuardadoId" class="case-form-section">
 					<summary class="form-section-title">
 						<span class="form-section-number">06</span
 						><span class="form-section-label">Examen estomatológico</span>
@@ -520,7 +534,7 @@
 					</div>
 				</details>
 
-				<details class="case-form-section">
+				<details v-show="!casoGuardadoId" class="case-form-section">
 					<summary class="form-section-title">
 						<span class="form-section-number">07</span
 						><span class="form-section-label">Preguntas específicas</span>
@@ -529,6 +543,7 @@
 						<PreguntasDinamicas
 							v-if="questionStatus === 'ready' && preguntasDinamicas.length > 0"
 							:preguntas="preguntasDinamicas"
+							:respuestas-iniciales="casoOriginal?.RespuestaClinica"
 							:show-heading="false"
 							@update:respuestas="respuestasDinamicas = $event"
 							:disabled="isSaving"
@@ -615,17 +630,22 @@
 					</div>
 				</details>
 
+				<div v-if="idCorreccion" class="case-form-section case-form-section__content">
+					<label for="resumen-correccion">Resumen de los cambios</label>
+					<textarea id="resumen-correccion" v-model.trim="resumenCorreccion" rows="3" maxlength="2000" required></textarea>
+				</div>
+
 				<p v-if="saveError" class="help-text error" role="alert">{{ saveError }}</p>
 				<div class="form-actions">
 					<button class="btn btn-secondary" type="button" @click="goBack">Cancelar</button>
 					<button
 						class="btn btn-primary save-case-button"
 						type="submit"
-						:disabled="isSaving || !isFormValid"
+						:disabled="isSaving || (!casoGuardadoId && !isFormValid)"
 						:aria-busy="isSaving"
 					>
 						<span v-if="isSaving" class="save-spinner" aria-hidden="true"></span>
-						{{ isSaving ? 'Guardando caso…' : 'Guardar caso clínico' }}
+						{{ isSaving ? 'Guardando caso…' : casoGuardadoId ? 'Reintentar pendientes' : idCorreccion ? 'Reenviar a revisión' : 'Guardar caso clínico' }}
 					</button>
 				</div>
 			</form>
@@ -635,7 +655,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { getErrorMessage } from '@/utils/errorHandler'
@@ -651,7 +671,7 @@ import PreguntasDinamicas from '@/components/estudiantes/PreguntasDinamicas.vue'
 import type { PacienteSeleccion } from '@/types/pacientes.types'
 import { usuariosService, type EstudianteActivo } from '@/services/Admin/usuarios.service'
 import type { Especialidad } from '@/types/especialidades.types'
-import type { CrearCasoClinicoDto } from '@/types/casosClinicos.types'
+import type { CasoClinico, CorregirCasoClinicoDto } from '@/types/casosClinicos.types'
 import { useOdontograma } from '@/composables/useOdontograma'
 import type { PreguntaClinica, RespuestaClinicaInput } from '@/types/preguntasClinicas.types'
 import '@/assets/styles/Estudiantes/Casoclinico.css'
@@ -679,7 +699,12 @@ const {
 	observacionGeneral: odontogramaGeneral,
 	conclusion: odontogramaConclusion,
 } = estadoOdontograma
-const isSavingOdontograma = ref(false)
+const casoGuardadoId = ref<number | null>(null)
+const casoOriginal = ref<CasoClinico | null>(null)
+const resumenCorreccion = ref('')
+const ultimoOdontogramaGuardado = ref('')
+const guardadoCompleto = ref(false)
+const idCorreccion = computed(() => Number(route.query.corregir || 0))
 const preguntasDinamicas = ref<PreguntaClinica[]>([])
 const questionStatus = ref<'ready' | 'loading' | 'error'>('ready')
 const respuestasDinamicas = ref<RespuestaClinicaInput[]>([])
@@ -782,9 +807,9 @@ const formChecks = computed(() => {
 			pacienteSeleccionadoId.value > 0 && paciente.value?.activo !== false,
 		],
 		['estudiante responsable', estudianteId.value > 0],
-		['profesor asignado', todosProfesores.value.some((profesor) => profesor.id === form.profesorId)],
+		['profesor asignado', Boolean(casoOriginal.value) || todosProfesores.value.some((profesor) => profesor.id === form.profesorId)],
 		['especialidad', form.especialidadId > 0],
-		['profesor/especialidad compatible', isValidCombination.value],
+		['profesor/especialidad compatible', Boolean(casoOriginal.value) || isValidCombination.value],
 		['cargar las preguntas de la especialidad', questionStatus.value === 'ready'],
 		['motivo de consulta', Boolean(form.motivoConsulta.trim())],
 		['enfermedad actual', Boolean(form.enfermedadActual.trim())],
@@ -796,6 +821,7 @@ const formChecks = computed(() => {
 		['cara y cuello', Boolean(form.CarayCuello.trim())],
 		['ATM', Boolean(form.ATM.trim())],
 		['piel y mucosa', Boolean(form.PielyMucosa.trim())],
+		['resumen de la corrección', !idCorreccion.value || Boolean(resumenCorreccion.value)],
 	]
 	for (const pregunta of preguntasDinamicas.value) {
 		if (!pregunta.obligatoria) continue
@@ -842,6 +868,37 @@ const loadData = async () => {
 		todasEspecialidades.value = especialidadesResponse
 		todosProfesores.value = profesores
 		if (!profesores.length) profesoresError.value = 'No hay profesores elegibles para asignar.'
+
+		if (idCorreccion.value) {
+			const [caso, odontograma] = await Promise.all([
+				casosClinicosService.getById(idCorreccion.value),
+				odontogramaService.getByCaso(idCorreccion.value),
+			])
+			if (!authStore.hasRole('ESTUDIANTE') || caso.estudianteId !== authStore.user?.id || caso.estado !== 'RECHAZADO' || !caso.paciente) {
+				throw new Error('Este caso ya no está disponible para corrección.')
+			}
+
+			casoOriginal.value = caso
+			paciente.value = { id: caso.paciente.id, nombre: caso.paciente.nombre, apellido: caso.paciente.apellido, activo: true }
+			if (caso.profesor && !profesores.some((profesor) => profesor.id === caso.profesorId)) {
+				todosProfesores.value = [...profesores, { ...caso.profesor, especialidades: [{ id: caso.especialidadId }] }]
+			}
+			for (const campo of Object.keys(form) as (keyof typeof form)[]) {
+				Object.assign(form, { [campo]: caso[campo] })
+			}
+			profesorSeleccionadoId.value = caso.profesorId
+			especialidadSeleccionadaId.value = caso.especialidadId
+			odontogramaDientes.value = odontograma.registros.map(({ diente, condicion }) => ({
+				diente,
+				caras: condicion.caras.map(({ cara, observacion, condicion }) => ({
+					cara, observacion: observacion ?? undefined, condicion: condicion ?? undefined,
+				})),
+			}))
+			odontogramaGeneral.value = odontograma.observacionGeneral?.descripcion ?? ''
+			odontogramaConclusion.value = odontograma.registros[0]?.conclusion ?? ''
+			ultimoOdontogramaGuardado.value = firmaOdontograma()
+			return
+		}
 
 		if (pacienteId.value > 0) {
 			paciente.value = await pacientesService.obtenerParaSeleccion(pacienteId.value).catch(() => {
@@ -924,7 +981,7 @@ const expandInvalidSection = (event: Event) => {
 const handleSubmit = async () => {
 	if (isSaving.value) return
 	saveError.value = ''
-	if (!isFormValid.value) {
+	if (!casoGuardadoId.value && !isFormValid.value) {
 		touched.profesorId = true
 		touched.especialidadId = true
 		touched.motivoConsulta = true
@@ -948,11 +1005,7 @@ const handleSubmit = async () => {
 		return
 	}
 
-	const payload: CrearCasoClinicoDto = {
-		pacienteId: paciente.value.id,
-		profesorId: form.profesorId,
-		estudianteId: estudianteId.value,
-		especialidadId: form.especialidadId,
+	const payload: Omit<CorregirCasoClinicoDto, 'resumenCorreccion'> = {
 		ATM: form.ATM.trim(),
 		CarayCuello: form.CarayCuello.trim(),
 		PielyMucosa: form.PielyMucosa.trim(),
@@ -963,75 +1016,96 @@ const handleSubmit = async () => {
 		motivoConsulta: form.motivoConsulta.trim(),
 		peso: form.peso,
 		talla: form.talla,
-		respuestas: respuestasDinamicas.value.length > 0 ? respuestasDinamicas.value : undefined,
+		respuestas: respuestasDinamicas.value,
 	}
 
 	try {
 		isSaving.value = true
-		const casoCreado = await casosClinicosService.create(payload)
+		let id = idCorreccion.value || casoGuardadoId.value
+		if (!id) {
+			const creado = await casosClinicosService.create({
+				...payload,
+				pacienteId: paciente.value.id,
+				profesorId: form.profesorId,
+				estudianteId: estudianteId.value,
+				especialidadId: form.especialidadId,
+			})
+			id = creado.id
+			casoGuardadoId.value = id
+		}
 
-		let odontogramaGuardado = true
-		const debeGuardarOdontograma =
+		const firma = firmaOdontograma()
+		const guardarOdontograma = firma !== ultimoOdontogramaGuardado.value && (
 			odontogramaDientes.value.length > 0 ||
 			Boolean(odontogramaGeneral.value.trim()) ||
-			Boolean(odontogramaConclusion.value.trim())
+			Boolean(odontogramaConclusion.value.trim()) ||
+			ultimoOdontogramaGuardado.value !== ''
+		)
 
-		if (debeGuardarOdontograma) {
-			try {
-				isSavingOdontograma.value = true
-				await odontogramaService.save({
-					casoClinicoId: casoCreado.id,
-					estudianteId: estudianteId.value,
-					conclusion: odontogramaConclusion.value.trim() || undefined,
-					observacionGeneral: odontogramaGeneral.value.trim() || undefined,
-					dientes: odontogramaDientes.value,
-				})
-			} catch (error) {
-				console.error('Error guardando odontograma:', error)
-				odontogramaGuardado = false
-				toast.warning('Caso clínico guardado, pero no se pudo guardar el odontograma')
-			} finally {
-				isSavingOdontograma.value = false
-			}
+		const [odontograma, ...archivos] = await Promise.allSettled([
+			guardarOdontograma ? odontogramaService.save({
+				casoClinicoId: id,
+				estudianteId: estudianteId.value,
+				conclusion: odontogramaConclusion.value.trim(),
+				observacionGeneral: odontogramaGeneral.value.trim(),
+				dientes: odontogramaDientes.value,
+			}) : Promise.resolve(),
+			...adjuntosSeleccionados.value.map((file) => archivosService.upload({
+				file,
+				entidadTipo: 'CASO_CLINICO',
+				entidadId: id,
+				descripcion: `Adjunto de caso clínico #${id}`,
+			})),
+		])
+
+		const errores: string[] = []
+		if (odontograma?.status === 'rejected') {
+			errores.push(`Odontograma: ${getErrorMessage(odontograma.reason)}`)
+		} else {
+			ultimoOdontogramaGuardado.value = firma
+		}
+		adjuntosSeleccionados.value = adjuntosSeleccionados.value.filter((file, index) => {
+			const resultado = archivos[index]
+			if (resultado?.status !== 'rejected') return false
+			errores.push(`${file.name}: ${getErrorMessage(resultado.reason)}`)
+			return true
+		})
+		if (errores.length) {
+			saveError.value = errores.join(' · ')
+			toast.warning('Puedes corregir o reintentar los elementos pendientes desde este formulario.')
+			return
 		}
 
-		let adjuntosFallidos = 0
-		if (adjuntosSeleccionados.value.length > 0) {
-			const resultados = await Promise.allSettled(
-				adjuntosSeleccionados.value.map((file) =>
-					archivosService.upload({
-						file,
-						entidadTipo: 'CASO_CLINICO',
-						entidadId: casoCreado.id,
-						descripcion: `Adjunto de caso clínico #${casoCreado.id}`,
-					}),
-				),
-			)
-
-			adjuntosFallidos = resultados.filter((resultado) => resultado.status === 'rejected').length
+		if (idCorreccion.value) {
+			await casosClinicosService.reenviarCorreccion(id, {
+				...payload, resumenCorreccion: resumenCorreccion.value,
+			})
 		}
-
-		if (odontogramaGuardado && adjuntosFallidos === 0) {
-			toast.success('Caso clínico creado correctamente')
-		} else if (adjuntosFallidos > 0) {
-			toast.warning(
-				`Caso clínico creado, pero ${adjuntosFallidos} archivo(s) no se pudieron adjuntar`,
-			)
-		}
-		router.push({ name: 'estudiantes-pacientes' })
+		guardadoCompleto.value = true
+		toast.success(idCorreccion.value ? 'Caso reenviado a revisión' : 'Caso clínico creado correctamente')
+		await goBack()
 	} catch (error) {
-		console.error('Error guardando caso clínico:', error)
 		saveError.value = getErrorMessage(error)
 		toast.error(saveError.value)
 	} finally {
 		isSaving.value = false
-		isSavingOdontograma.value = false
 	}
 }
 
-const goBack = () => {
-	router.push({ name: 'estudiantes-pacientes' })
-}
+const firmaOdontograma = () => JSON.stringify([
+	odontogramaDientes.value, odontogramaGeneral.value.trim(), odontogramaConclusion.value.trim(),
+])
+
+const goBack = () => router.push({
+	name: idCorreccion.value ? 'estudiantes-tratamientos-prescripciones' : 'estudiantes-pacientes',
+})
+
+onBeforeRouteLeave(() => {
+	if (guardadoCompleto.value) return true
+	if (isSaving.value) return false
+	return !saveError.value || !casoGuardadoId.value ||
+		window.confirm('El caso ya está guardado. ¿Desea salir dejando pendientes el odontograma o los adjuntos?')
+})
 
 const abrirSelectorAdjuntos = () => {
 	adjuntosInputRef.value?.click()
