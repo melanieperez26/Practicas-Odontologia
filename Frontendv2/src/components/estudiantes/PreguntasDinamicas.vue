@@ -113,6 +113,7 @@ interface Props {
 	disabled?: boolean
 	showValidationErrors?: boolean
 	showHeading?: boolean
+	respuestasIniciales?: { preguntaId: number; respuesta: string }[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -157,6 +158,11 @@ watch(
 		Object.keys(respuestas).forEach((id) => {
 			delete respuestas[Number(id)]
 		})
+		for (const { preguntaId, respuesta } of props.respuestasIniciales ?? []) {
+			if (props.preguntas.some((pregunta) => pregunta.id === preguntaId)) {
+				respuestas[preguntaId] = respuesta
+			}
+		}
 		Object.keys(touched).forEach((id) => {
 			delete touched[Number(id)]
 		})

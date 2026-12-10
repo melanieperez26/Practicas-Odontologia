@@ -16,12 +16,15 @@ import {
   EspecialidadResponseDto,
 } from './especialidades.dto';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
+import { RolesGuard } from '../../guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { RoleEnum } from '../../common/enums/roles.enum';
 
 /**
  * Controlador para gestión de especialidades odontológicas
  */
 @Controller('especialidades')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class EspecialidadesController {
   constructor(private readonly especialidadesService: EspecialidadesService) {}
 
@@ -30,6 +33,7 @@ export class EspecialidadesController {
    * POST /especialidades
    */
   @Post()
+  @Roles(RoleEnum.ADMIN)
   async create(@Body() createDto: CreateEspecialidadDto): Promise<EspecialidadResponseDto> {
     return this.especialidadesService.create(createDto);
   }
@@ -57,6 +61,7 @@ export class EspecialidadesController {
    * PATCH /especialidades/:id
    */
   @Patch(':id')
+  @Roles(RoleEnum.ADMIN)
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateDto: UpdateEspecialidadDto,
@@ -69,6 +74,7 @@ export class EspecialidadesController {
    * DELETE /especialidades/:id
    */
   @Delete(':id')
+  @Roles(RoleEnum.ADMIN)
   async remove(@Param('id', ParseIntPipe) id: number): Promise<{ message: string }> {
     return this.especialidadesService.remove(id);
   }

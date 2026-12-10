@@ -2,13 +2,17 @@ import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query, U
 import { PreguntasClinicasService } from './preguntas-clinicas.service'
 import { CreatePreguntaDto, UpdatePreguntaDto } from './dto'
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard'
+import { RolesGuard } from '../../guards/roles.guard'
+import { Roles } from '../../common/decorators/roles.decorator'
+import { RoleEnum } from '../../common/enums/roles.enum'
 
 @Controller('preguntas-clinicas')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class PreguntasClinicasController {
   constructor(private readonly preguntasService: PreguntasClinicasService) {}
 
   @Post()
+  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR)
   create(@Body() dto: CreatePreguntaDto) {
     return this.preguntasService.create(dto)
   }
@@ -27,11 +31,13 @@ export class PreguntasClinicasController {
   }
 
   @Put(':id')
+  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePreguntaDto) {
     return this.preguntasService.update(id, dto)
   }
 
   @Delete(':id')
+  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.preguntasService.remove(id)
   }
