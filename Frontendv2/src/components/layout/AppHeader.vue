@@ -50,7 +50,7 @@ const handleGoProfile = () => {
         </button>
 
         <button v-if="authStore.user" @click="handleGoProfile" class="user-menu" aria-label="Ir a mi perfil">
-          <span class="avatar">{{ authStore.fullName.charAt(0).toUpperCase() }}</span>
+          <span class="avatar-modern">{{ authStore.fullName.charAt(0).toUpperCase() }}</span>
           <span class="user-info">
             <span class="user-name">{{ authStore.fullName }}</span>
             <span class="user-role">{{ authStore.userRole }}</span>
@@ -58,7 +58,7 @@ const handleGoProfile = () => {
           <i class="fas fa-chevron-down user-chevron"></i>
         </button>
 
-        <button @click="handleLogout" class="logout-btn btn-accent" aria-label="Cerrar sesión">
+        <button @click="handleLogout" class="btn-accent-modern logout-btn" aria-label="Cerrar sesión">
           <i class="fas fa-sign-out-alt"></i>
           <span class="logout-text">Cerrar Sesión</span>
         </button>
@@ -71,7 +71,7 @@ const handleGoProfile = () => {
 .app-header {
   background: var(--color-header-bg);
   border-bottom: 1px solid var(--color-header-border);
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   position: fixed;
   top: 0;
   left: 0;
@@ -106,8 +106,8 @@ const handleGoProfile = () => {
 }
 
 .brand-logo {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   object-fit: contain;
 }
 
@@ -118,17 +118,18 @@ const handleGoProfile = () => {
 }
 
 .brand-title {
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--color-header-text);
+  letter-spacing: -0.01em;
 }
 
 .brand-subtitle {
-  margin-top: 0.25rem;
-  font-size: 0.68rem;
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
   color: rgba(255, 255, 255, 0.75);
   text-transform: uppercase;
-  letter-spacing: 0.055em;
+  letter-spacing: 0.06em;
 }
 
 .brand-title,
@@ -141,7 +142,7 @@ const handleGoProfile = () => {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.625rem;
   flex-shrink: 0;
 }
 
@@ -150,7 +151,7 @@ const handleGoProfile = () => {
   height: 40px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--color-header-text);
   cursor: pointer;
   display: flex;
@@ -161,8 +162,7 @@ const handleGoProfile = () => {
 }
 
 .theme-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  transform: scale(1.05);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .theme-btn i {
@@ -173,30 +173,31 @@ const handleGoProfile = () => {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  min-width: 190px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  min-width: 200px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 0.25rem 0.625rem 0.25rem 0.375rem;
   color: var(--color-header-text);
   cursor: pointer;
   transition: var(--transition-base);
 }
 
 .user-menu:hover {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
 }
 
-.avatar {
+.avatar-modern {
   width: 34px;
   height: 34px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--gradient-primary);
+  background: var(--color-gradient-panel);
   color: white;
-  font-weight: 700;
+  font-weight: 800;
+  font-size: 1rem;
   flex-shrink: 0;
 }
 
@@ -209,45 +210,50 @@ const handleGoProfile = () => {
 }
 
 .user-name {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-header-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 150px;
+  max-width: 140px;
 }
 
 .user-role {
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.7);
   text-transform: capitalize;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
 .user-chevron {
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 0.65rem;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.6rem;
 }
 
 .logout-btn {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 0.85rem;
+  padding: 0.5rem 0.9rem;
   border-radius: var(--border-radius);
   border: none;
   color: var(--color-text-inverse);
   cursor: pointer;
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-size: 0.82rem;
+  font-weight: 600;
   transition: var(--transition-base);
   flex-shrink: 0;
+  min-height: 40px;
 }
 
 .logout-btn:hover {
-  filter: brightness(0.95);
+  filter: brightness(0.92);
+}
+
+.logout-btn i {
+  font-size: 0.95rem;
 }
 
 @media (max-width: 1024px) {
@@ -280,7 +286,7 @@ const handleGoProfile = () => {
   }
 
   .brand-copy {
-    max-width: 150px;
+    max-width: 140px;
   }
 
   .user-menu,
@@ -311,11 +317,11 @@ const handleGoProfile = () => {
   }
 
   .brand-copy {
-    max-width: 110px;
+    max-width: 100px;
   }
 
   .brand-title {
-    font-size: 0.78rem;
+    font-size: 0.85rem;
   }
 
   .theme-btn,
@@ -328,7 +334,7 @@ const handleGoProfile = () => {
   .theme-btn i,
   .user-menu i,
   .logout-btn i {
-    font-size: 0.9rem;
+    font-size: 0.85rem;
   }
 }
 </style>

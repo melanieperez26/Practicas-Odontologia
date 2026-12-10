@@ -4,45 +4,51 @@
 :root {
   /* === TEMA CLARO (por defecto) === */
 
-  /* Colores principales - Verde institucional ULEAM */
-  --color-primary: #1f5a3b;
-  --color-primary-light: #4f7c64;
-  --color-primary-dark: #17472e;
+  /* Colores principales - Verde institucional ULEAM (suavizado) */
+  --color-primary: #14532d;
+  --color-primary-light: #2d6a4f;
+  --color-primary-dark: #0f4121;
   --color-secondary: #6b7d72;
   --color-secondary-light: #93a79a;
   --color-secondary-dark: #4d6355;
 
-  /* Color de acento institucional (estilo Moodle ULEAM) */
-  --color-accent: #e53935;
-  --color-accent-light: #f5a7a3;
-  --color-accent-dark: #c12e2e;
+  /* Color de acento institucional (rojo ULEAM) */
+  --color-accent: #d32f2f;
+  --color-accent-light: #f18c8c;
+  --color-accent-dark: #b71c1c;
 
   /* Colores de fondo */
-  --color-background: #f4f6f5;
-  --color-background-secondary: #eef2ef;
+  --color-background: #f8fafc;
+  --color-background-secondary: #f1f5f9;
   --color-background-tertiary: #e5ebe7;
   --color-surface: #ffffff;
   --color-surface-alt: #f5f5f5;
 
-  /* Colores de encabezado (estilo Moodle: barra gris oscuro) */
-  --color-header-bg: #2d2d2d;
+  /* Colores de encabezado (barra oscura estilo dashboard moderno) */
+  --color-header-bg: #1f2933;
   --color-header-text: #ffffff;
-  --color-header-border: #404040;
+  --color-header-border: #374151;
 
   /* Colores de texto */
-  --color-text-primary: #1e2932;
-  --color-text-secondary: #647168;
-  --color-text-muted: #8a968f;
+  --color-text-primary: #111827;
+  --color-text-secondary: #6b7280;
+  --color-text-muted: #9ca3af;
   --color-text-inverse: #ffffff;
 
-  /* Colores de acento */
-  --color-success: #2f7652;
-  --color-warning: #b7791f;
-  --color-error: #b52a32;
-  --color-info: #3e6f55;
+  /* Colores de estado */
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+  --color-info: #3b82f6;
   --color-danger: var(--color-error);
   --color-primary-hover: var(--color-primary-dark);
   --color-accent-hover: var(--color-accent-dark);
+
+  /* Fondos de secciones */
+  --color-sidebar-bg: #f8fafc;
+  --color-card-bg: #ffffff;
+  --color-card-hover: #f9fafb;
+  --color-gradient-panel: linear-gradient(135deg, #14532d 0%, #1d6f4a 100%);
 
   /* Bordes y sombras */
   --color-border: #dde5e0;
@@ -473,6 +479,115 @@ body:has(
   ) {
     animation: modal-fullscreen-in 180ms ease-out both;
   }
+}
+
+/* === CLASES UTILITARIAS MODERNAS === */
+.card-modern {
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: var(--transition-base);
+}
+.card-modern:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  border-color: var(--color-border-dark);
+}
+
+.btn-primary-modern {
+  background: var(--color-gradient-panel);
+  color: var(--color-text-inverse);
+  border: none;
+  border-radius: var(--border-radius);
+  font-weight: 600;
+  transition: var(--transition-base);
+}
+.btn-primary-modern:hover {
+  filter: brightness(1.05);
+  box-shadow: 0 4px 12px rgba(14, 74, 50, 0.25);
+}
+
+.btn-accent-modern {
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+  border: none;
+  border-radius: var(--border-radius);
+  font-weight: 600;
+  transition: var(--transition-base);
+}
+.btn-accent-modern:hover {
+  background: var(--color-accent-hover);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  font-weight: 500;
+  transition: var(--transition-base);
+}
+.btn-ghost:hover {
+  background: var(--color-background-secondary);
+  border-color: var(--color-border-dark);
+  color: var(--color-text-primary);
+}
+
+.badge-modern {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.badge-modern--success {
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+  color: var(--color-success);
+}
+.badge-modern--accent {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent-dark);
+}
+.badge-modern--primary {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.section-header .eyebrow {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-primary);
+}
+
+.avatar-modern {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-gradient-panel);
+  color: white;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.shadow-soft {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.shadow-medium {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 
 @keyframes modal-fullscreen-in {
