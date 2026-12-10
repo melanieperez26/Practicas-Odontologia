@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, h, ref, useId, watch } from 'vue'
+import { computed, defineAsyncComponent, h, ref, useId } from 'vue'
 import type { useOdontograma } from '@/composables/useOdontograma'
 import OdontogramaEditor from './OdontogramaEditor.vue'
 import { caras, condiciones, getCarasPorDiente } from './catalogoOdontograma'
@@ -30,21 +30,23 @@ const condicionesPorCara = computed(() => new Map(
 const colores = new Map(condiciones.map(({ value, color }) => [value, color]))
 const camposId = useId()
 type TipoDenticionLocal = 'PERMANENTE' | 'TEMPORAL' | 'MIXTA'
-const tipoDenticion = ref<TipoDenticionLocal>('PERMANENTE')
-const seleccionTemporal = computed(() => !!seleccion.value && /^([5-8][1-5])$/.test(seleccion.value.diente))
-
+const denticionElegida = ref<TipoDenticionLocal>()
+const tipoDenticion = computed<TipoDenticionLocal>(() => {
+  if (denticionElegida.value) return denticionElegida.value
+  const tieneTemporal = dientes.value.some(({ diente }) => esPiezaTemporal(diente))
+  const tienePermanente = dientes.value.some(({ diente }) => /^([1-4][1-8])$/.test(diente))
+  if (tieneTemporal && tienePermanente) return 'MIXTA'
+  return tieneTemporal ? 'TEMPORAL' : 'PERMANENTE'
+})
 const esPiezaTemporal = (diente: string) => /^([5-8][1-5])$/.test(diente)
+const seleccionTemporal = computed(() => !!seleccion.value && esPiezaTemporal(seleccion.value.diente))
 
-watch(
-  () => dientes.value.map((diente) => diente.diente),
-  (piezas) => {
-    const tieneTemporal = piezas.some(esPiezaTemporal)
-    const tienePermanente = piezas.some((diente) => /^([1-4][1-8])$/.test(diente))
-    if (tieneTemporal && tienePermanente) tipoDenticion.value = 'MIXTA'
-    else if (tieneTemporal) tipoDenticion.value = 'TEMPORAL'
-  },
-  { immediate: true }
-)
+function cambiarDenticion(tipo: TipoDenticionLocal) {
+  denticionElegida.value = tipo
+  if (seleccion.value && tipo !== 'MIXTA' && (tipo === 'TEMPORAL') !== seleccionTemporal.value) {
+    seleccionar(null)
+  }
+}
 </script>
 
 <template>
@@ -58,7 +60,7 @@ watch(
         :disabled="disabled"
         sincronizado
         @seleccionar="seleccionar($event.diente, $event.cara)"
-        @update:tipo-denticion="tipoDenticion = $event"
+        @update:tipo-denticion="cambiarDenticion"
       />
 
       <aside class="panel-3d" aria-label="Controles del odontograma 3D">
