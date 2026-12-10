@@ -8,7 +8,7 @@ import {
 import { EstadoCasoClinico, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { RoleEnum } from '../../common/enums/roles.enum';
-import { CreateCasoClinicoDto, UpdateEstadoCasoDto, CreateObservacionDto } from './dto';
+import { CorregirCasoClinicoDto, CreateCasoClinicoDto, UpdateEstadoCasoDto, CreateObservacionDto } from './dto';
 
 interface AuthenticatedUser {
   id: number;
@@ -203,6 +203,64 @@ export class CasosClinicosService {
         tratamientos: { select: { id: true } },
         prescripciones: { select: { id: true } },
       },
+    });
+  }
+
+  async reenviarCorreccion(id: number, dto: CorregirCasoClinicoDto, requester: AuthenticatedUser) {
+    const caso = await this.getCasoOrFail(id);
+    if (requester.role.nombre !== RoleEnum.ESTUDIANTE || caso.estudianteId !== requester.id) {
+      throw new ForbiddenException('Solo el estudiante responsable puede reenviar el caso');
+    }
+    if (caso.estado !== EstadoCasoClinico.RECHAZADO) {
+      throw new ConflictException('Solo se puede corregir un caso rechazado');
+    }
+    const { resumenCorreccion, respuestas, ...datos } = dto;
+    const resumen = resumenCorreccion.trim();
+    if (!resumen) throw new BadRequestException('Describa los cambios de la corrección');
+
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.casoClinico.updateMany({
+        where: { id, estado: EstadoCasoClinico.RECHAZADO, fechaActualizacion: caso.fechaActualizacion },
+        data: { ...datos, estado: EstadoCasoClinico.EN_REVISION, calificacion: null },
+      });
+      if (result.count !== 1) throw new ConflictException('El caso cambió de estado durante la corrección');
+
+      if (respuestas !== undefined) {
+        const preguntas = await tx.preguntaClinica.findMany({
+          where: { especialidadId: caso.especialidadId },
+          select: { id: true, obligatoria: true },
+        });
+        const porPregunta = new Map(respuestas.map(({ preguntaId, respuesta }) => [preguntaId, respuesta.trim()]));
+        const ids = new Set(preguntas.map(({ id }) => id));
+        if (porPregunta.size !== respuestas.length ||
+            [...porPregunta.keys()].some((preguntaId) => !ids.has(preguntaId)) ||
+            preguntas.some(({ id, obligatoria }) => obligatoria && !porPregunta.get(id))) {
+          throw new BadRequestException('Revise las respuestas de la especialidad del caso');
+        }
+
+        await tx.respuestaClinica.deleteMany({ where: { casoClinicoId: id, preguntaId: { in: [...ids] } } });
+        const nuevasRespuestas = respuestas.filter(({ respuesta }) => respuesta.trim());
+        if (nuevasRespuestas.length) {
+          await tx.respuestaClinica.createMany({
+            data: nuevasRespuestas.map(({ preguntaId, respuesta }) => ({
+              casoClinicoId: id, preguntaId, respuesta: respuesta.trim(),
+            })),
+          });
+        }
+      }
+
+      await tx.observacion.create({
+        data: {
+          titulo: 'Corrección del estudiante',
+          descripcion: resumen,
+          contenidoEstudiante: resumen,
+          estudianteId: caso.estudianteId,
+          docenteId: caso.profesorId,
+          casoClinicoId: id,
+          estado: 'PENDIENTE',
+        },
+      });
+      return { id, estado: EstadoCasoClinico.EN_REVISION };
     });
   }
 

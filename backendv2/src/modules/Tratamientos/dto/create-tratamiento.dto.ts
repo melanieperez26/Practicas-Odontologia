@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 
 class CreatePrescripcionInlineDto {
   @IsString()
@@ -108,6 +108,10 @@ export class CreateTratamientoDto {
   @IsString()
   @IsIn(['Presuntivo', 'Definitivo'])
   tipoDiagnostico?: 'Presuntivo' | 'Definitivo';
+
+  @IsOptional()
+  @IsBoolean()
+  finalizarCaso?: boolean;
 
   @IsOptional()
   crearPrescripcion?: boolean;

@@ -6,6 +6,7 @@ import { apiClient } from '@/Config/api'
 import type {
   CasoClinico,
   CrearCasoClinicoDto,
+  CorregirCasoClinicoDto,
   UpdateEstadoCasoDto,
   CrearObservacionDto,
   Observacion,
@@ -41,6 +42,10 @@ export const casosClinicosService = {
   async create(data: CrearCasoClinicoDto): Promise<CasoClinico> {
     const response = await apiClient.post<CasoClinico>(BASE_URL, data)
     return response.data
+  },
+
+  async reenviarCorreccion(id: number, data: CorregirCasoClinicoDto): Promise<void> {
+    await apiClient.patch(`${BASE_URL}/${id}/correccion`, data)
   },
 
   async getById(id: number): Promise<CasoClinico> {

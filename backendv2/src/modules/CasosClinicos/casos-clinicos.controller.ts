@@ -15,7 +15,7 @@ import {
 } from '@nestjs/common';
 import { EstadoCasoClinico } from '@prisma/client';
 import { CasosClinicosService } from './casos-clinicos.service';
-import { CreateCasoClinicoDto, UpdateEstadoCasoDto, CreateObservacionDto } from './dto';
+import { CorregirCasoClinicoDto, CreateCasoClinicoDto, UpdateEstadoCasoDto, CreateObservacionDto } from './dto';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
 import { RolesGuard } from '../../guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -93,6 +93,16 @@ export class CasosClinicosController {
   ) {
     const parsedPacienteId = pacienteId ? Number.parseInt(pacienteId, 10) : undefined;
     return this.service.findAll(parsedPacienteId, request.user, estado);
+  }
+
+  @Patch(':id/correccion')
+  @Roles(RoleEnum.ESTUDIANTE)
+  reenviarCorreccion(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CorregirCasoClinicoDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.service.reenviarCorreccion(id, dto, request.user);
   }
 
   @Patch(':id/estado')

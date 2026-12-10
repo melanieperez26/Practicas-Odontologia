@@ -163,7 +163,7 @@
         </div>
 
         <footer class="tratamientos-modal-footer">
-          <p class="tratamientos-modal-warning">
+          <p v-if="canFinalize" class="tratamientos-modal-warning">
             <strong>Advertencia</strong>
             Si guardas y finalizas este caso, quedará cerrado y no podrás registrar más tratamientos ni prescripciones.
             Si el paciente necesita más atención, deberás abrir un nuevo caso.
@@ -174,7 +174,7 @@
             <button class="btn btn-primary" type="button" :disabled="isSaving || !canEdit" @click="guardarTratamiento(false)">
               {{ isSaving ? 'Guardando...' : 'Guardar' }}
             </button>
-            <button class="btn btn-secondary" type="button" :disabled="isSaving || !canEdit" @click="guardarTratamiento(true)">
+            <button v-if="canFinalize" class="btn btn-secondary" type="button" :disabled="isSaving" @click="guardarTratamiento(true)">
               {{ isSaving ? 'Procesando...' : 'Guardar y finalizar caso' }}
             </button>
           </div>
@@ -188,7 +188,7 @@
 import { computed, ref, watch } from 'vue'
 import { cie10Service } from '@/services/Admin/cie10.service'
 import { tratamientosService } from '@/services/estudiantes/Tratamientos/tratamientos.service'
-import { casosClinicosService } from '@/services/estudiantes/CasosClinicos/casos-clinicos.service'
+import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { getErrorMessage } from '@/utils/errorHandler'
 import type { CasoClinicoListItem } from '@/types/casosClinicos.types'
@@ -204,6 +204,7 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'saved'): void }>()
 const toast = useToast()
+const authStore = useAuthStore()
 
 const isSaving = ref(false)
 const cie10Suggestions = ref<Cie10Item[]>([])
@@ -244,6 +245,11 @@ const canEdit = computed(() =>
   props.caso?.estado !== 'RECHAZADO' &&
   props.caso?.estado !== 'CANCELADO' &&
   props.caso?.estado !== 'FINALIZADO'
+)
+
+const canFinalize = computed(() =>
+  !authStore.hasRole('PROFESOR') &&
+  (props.caso?.estado === 'APROBADO' || props.caso?.estado === 'EN_TRATAMIENTO')
 )
 
 const estadoBadge = computed(() => {
@@ -370,6 +376,7 @@ const guardarTratamiento = async (finalizarCaso: boolean) => {
   }
 
   if (finalizarCaso) {
+    if (!canFinalize.value) return
     const continuar = window.confirm(
       'Al finalizar este caso no podrás agregar más tratamientos ni prescripciones. Si el paciente requiere más atención, deberás abrir un nuevo caso.'
     )
@@ -383,6 +390,7 @@ const guardarTratamiento = async (finalizarCaso: boolean) => {
       ...form.value,
       ...(form.value.cie10Codigo ? { cie10Codigo: form.value.cie10Codigo } : {}),
       ...(form.value.procedimientoCodigo ? { procedimientoCodigo: form.value.procedimientoCodigo } : {}),
+      finalizarCaso,
       crearPrescripcion: crearPrescripcionEnTratamiento.value,
       prescripcion: crearPrescripcionEnTratamiento.value ? { ...prescripcionInline.value } : undefined
     }
@@ -390,7 +398,6 @@ const guardarTratamiento = async (finalizarCaso: boolean) => {
     await tratamientosService.createByCaso(props.caso.id, payload)
 
     if (finalizarCaso) {
-      await casosClinicosService.updateEstado(props.caso.id, { estado: 'FINALIZADO' })
       toast.warning('El caso fue finalizado. Ya no podrá recibir nuevos tratamientos ni prescripciones.')
     } else {
       toast.success('Tratamiento guardado correctamente')

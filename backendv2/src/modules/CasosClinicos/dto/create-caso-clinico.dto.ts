@@ -1,4 +1,4 @@
-import { IsArray, IsInt, IsNumber, IsOptional, IsString, Min, MinLength, ValidateNested } from 'class-validator'
+import { IsArray, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min, MinLength, ValidateNested } from 'class-validator'
 import { Type } from 'class-transformer'
 
 export class RespuestaClinicaDto {
@@ -9,23 +9,7 @@ export class RespuestaClinicaDto {
   respuesta: string
 }
 
-export class CreateCasoClinicoDto {
-  @IsInt()
-  @Min(1)
-  pacienteId: number
-
-  @IsInt()
-  @Min(1)
-  profesorId: number
-
-  @IsInt()
-  @Min(1)
-  estudianteId: number
-
-  @IsInt()
-  @Min(1)
-  especialidadId: number
-
+class DatosClinicosDto {
   @IsString()
   @MinLength(1)
   ATM: string
@@ -71,4 +55,29 @@ export class CreateCasoClinicoDto {
   @ValidateNested({ each: true })
   @Type(() => RespuestaClinicaDto)
   respuestas?: RespuestaClinicaDto[]
+}
+
+export class CreateCasoClinicoDto extends DatosClinicosDto {
+  @IsInt()
+  @Min(1)
+  pacienteId: number
+
+  @IsInt()
+  @Min(1)
+  profesorId: number
+
+  @IsInt()
+  @Min(1)
+  estudianteId: number
+
+  @IsInt()
+  @Min(1)
+  especialidadId: number
+}
+
+export class CorregirCasoClinicoDto extends DatosClinicosDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(2000)
+  resumenCorreccion: string
 }

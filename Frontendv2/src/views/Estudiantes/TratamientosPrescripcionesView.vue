@@ -81,6 +81,13 @@
               </td>
               <td class="actions-col">
                 <div class="row-actions">
+                  <RouterLink
+                    v-if="caso.estado === 'RECHAZADO' && authStore.hasRole('ESTUDIANTE')"
+                    class="btn btn-primary btn-action"
+                    :to="{ name: 'estudiantes-casos-clinicos-nuevo', query: { corregir: caso.id } }"
+                  >
+                    Corregir y reenviar
+                  </RouterLink>
                   <button
                     class="btn btn-secondary btn-action"
                     type="button"

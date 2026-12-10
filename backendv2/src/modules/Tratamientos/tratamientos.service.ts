@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { EstadoCasoClinico } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CreateTratamientoDto } from './dto';
 import { RoleEnum } from '../../common/enums/roles.enum';
@@ -44,12 +45,23 @@ export class TratamientosService {
     dto: CreateTratamientoDto,
   ) {
     const caso = await this.ensureCasoDisponible(casoClinicoId, actor, true);
+    if (dto.finalizarCaso) {
+      if (actor.role.nombre === RoleEnum.PROFESOR) {
+        throw new ForbiddenException('El profesor no puede finalizar el caso');
+      }
+      if (caso.estado !== EstadoCasoClinico.APROBADO && caso.estado !== EstadoCasoClinico.EN_TRATAMIENTO) {
+        throw new BadRequestException('El caso no está en una etapa que permita finalizar el tratamiento');
+      }
+    }
     await this.ensureCatalogoCodigos(dto.cie10Codigo, dto.procedimientoCodigo);
 
     return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.casoClinico.updateMany({
         where: { id: casoClinicoId, estado: caso.estado },
-        data: { fechaActualizacion: new Date() },
+        data: {
+          fechaActualizacion: new Date(),
+          ...(dto.finalizarCaso && { estado: EstadoCasoClinico.FINALIZADO }),
+        },
       });
       if (count !== 1) {
         throw new ConflictException('El estado del caso cambió. Actualice la vista y vuelva a intentarlo.');

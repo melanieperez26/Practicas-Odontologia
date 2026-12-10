@@ -73,6 +73,7 @@ export interface CreatePrescripcionDto {
 }
 
 export interface CreateTratamientoDto {
+  finalizarCaso?: boolean
   descripcion: string
   frecuenciaCardiaca: string
   presArterial: string

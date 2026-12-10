@@ -73,6 +73,7 @@ export interface CasoClinico {
     tipoDocumento?: string
   }
   observaciones?: Observacion[]
+  RespuestaClinica?: RespuestaClinicaInput[]
   tratamientos?: TratamientoDetalle[]
   prescripciones?: PrescripcionDetalle[]
 }
@@ -126,6 +127,10 @@ export interface CrearCasoClinicoDto {
 
   // Respuestas a preguntas clínicas dinámicas
   respuestas?: RespuestaClinicaInput[]
+}
+
+export type CorregirCasoClinicoDto = Omit<CrearCasoClinicoDto, 'pacienteId' | 'profesorId' | 'estudianteId' | 'especialidadId'> & {
+  resumenCorreccion: string
 }
 
 export interface UpdateEstadoCasoDto {
