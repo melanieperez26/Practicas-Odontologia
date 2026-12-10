@@ -96,6 +96,7 @@
                   <button
                     class="btn btn-link table-action"
                     type="button"
+                    v-if="puedeEditar"
                     @click.stop="handleEditPaciente(paciente)"
                     aria-label="Editar paciente"
                   >
@@ -103,7 +104,7 @@
                     <span>Editar</span>
                   </button>
                   <button
-                    v-if="paciente.activo"
+                    v-if="puedeEditar && paciente.activo"
                     class="btn btn-link danger table-action"
                     type="button"
                     @click.stop="handleDeletePaciente(paciente.id)"
@@ -113,7 +114,7 @@
                     <span>Desactivar</span>
                   </button>
                   <button
-                    v-else
+                    v-else-if="puedeEditar"
                     class="btn btn-link success table-action"
                     type="button"
                     @click.stop="handleActivatePaciente(paciente.id)"
@@ -192,7 +193,7 @@
 
               <AccionesRapidasWidget
                 :paciente-id="selectedPaciente.id"
-                :puede-crear-caso="true"
+                :puede-crear-caso="puedeCrearCaso"
                 @accion="handleAccionRapida"
               />
             </div>
@@ -206,6 +207,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import { usePacientesStore } from '@/stores/Estudiantes/pacientes'
 import { useEncuestaTamizajeStore } from '@/stores/Estudiantes/encuestaTamizaje'
 import { useToast } from '@/composables/useToast'
@@ -223,6 +225,9 @@ import type { CasoClinicoListItem } from '@/types/casosClinicos.types'
 import '@/assets/styles/Profesor/Estudiantes.css'
 
 const store = usePacientesStore()
+const authStore = useAuthStore()
+const puedeEditar = computed(() => authStore.hasRole('ADMIN'))
+const puedeCrearCaso = computed(() => authStore.hasRole('ESTUDIANTE') || authStore.hasRole('ADMIN'))
 const encuestaStore = useEncuestaTamizajeStore()
 const toast = useToast()
 const router = useRouter()

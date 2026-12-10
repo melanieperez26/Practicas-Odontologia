@@ -50,15 +50,7 @@
 					</div>
 				</div>
 				<div class="patient-info">
-					<div class="patient-info__item">
-						<span>Documento</span><strong>{{ paciente.numeroDocumento || 'N/A' }}</strong>
-					</div>
-					<div class="patient-info__item">
-						<span>Género</span><strong>{{ paciente.genero || 'N/A' }}</strong>
-					</div>
-					<div class="patient-info__item">
-						<span>Teléfono</span><strong>{{ paciente.telefono || 'N/A' }}</strong>
-					</div>
+					<div><span>Ficha</span><strong>{{ paciente.id }}</strong></div>
 				</div>
 			</div>
 
@@ -91,7 +83,7 @@
 					<li v-for="item in searchResults" :key="item.id" class="search-item">
 						<div>
 							<strong>{{ item.nombre }} {{ item.apellido }}</strong>
-							<span>{{ item.numeroDocumento || 'N/A' }}</span>
+							<span>Ficha {{ item.id }}</span>
 						</div>
 						<button class="btn btn-secondary" type="button" @click="selectPaciente(item)">
 							Seleccionar
@@ -650,7 +642,7 @@ import { preguntasClinicasService } from '@/services/Profesores/preguntas-clinic
 import { archivosService } from '@/services/common/archivos.service'
 import OdontogramaSincronizado from '@/components/estudiantes/Odontograma/OdontogramaSincronizado.vue'
 import PreguntasDinamicas from '@/components/estudiantes/PreguntasDinamicas.vue'
-import type { Paciente } from '@/types/pacientes.types'
+import type { PacienteSeleccion } from '@/types/pacientes.types'
 import type { Especialidad } from '@/types/especialidades.types'
 import type { CrearCasoClinicoDto } from '@/types/casosClinicos.types'
 import { useOdontograma } from '@/composables/useOdontograma'
@@ -662,7 +654,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 const toast = useToast()
 
-const paciente = ref<Paciente | null>(null)
+const paciente = ref<PacienteSeleccion | null>(null)
 const todosProfesores = ref<ProfesorElegible[]>([])
 const todasEspecialidades = ref<Especialidad[]>([])
 const isLoading = ref(true)
@@ -671,7 +663,7 @@ const saveError = ref('')
 const loadError = ref<string | null>(null)
 const profesoresError = ref<string | null>(null)
 const searchTerm = ref('')
-const searchResults = ref<Paciente[]>([])
+const searchResults = ref<PacienteSeleccion[]>([])
 const isSearching = ref(false)
 const searchError = ref<string | null>(null)
 const estadoOdontograma = useOdontograma()
@@ -840,7 +832,7 @@ const loadData = async () => {
 		if (!profesores.length) profesoresError.value = 'No hay profesores elegibles para asignar.'
 
 		if (pacienteId.value > 0) {
-			paciente.value = await pacientesService.getById(pacienteId.value).catch(() => {
+			paciente.value = await pacientesService.obtenerParaSeleccion(pacienteId.value).catch(() => {
 				toast.error('No se pudo cargar el paciente seleccionado. Puedes buscarlo de nuevo.')
 				return null
 			})
@@ -872,49 +864,10 @@ const handleSearch = async () => {
 		return
 	}
 
-	const parts = term.split(/\s+/).filter((p) => p.length > 0)
-	if (parts.length === 0) {
-		searchError.value = 'Ingrese un nombre o apellido válido.'
-		searchResults.value = []
-		return
-	}
-
-	const filters: Record<string, string | number> = {
-		nombre: parts[0] || '',
-	}
-	if (parts.length > 1) {
-		filters.apellido = parts.slice(1).join(' ')
-	}
-	filters.limit = 15
-
 	try {
 		isSearching.value = true
 		searchError.value = null
-		const exactResponse = await pacientesService.getAll(filters)
-		let encontrados = exactResponse.data
-
-		if (encontrados.length === 0 && parts.length > 1) {
-			const nombreResponse = await pacientesService.getAll({
-				nombre: parts[0],
-				limit: 15,
-			})
-			encontrados = nombreResponse.data
-		}
-
-		if (encontrados.length === 0 && parts.length > 1) {
-			const apellidoResponse = await pacientesService.getAll({
-				apellido: parts.slice(1).join(' '),
-				limit: 15,
-			})
-			encontrados = apellidoResponse.data
-		}
-
-		const idsUnicos = new Set<number>()
-		searchResults.value = encontrados.filter((paciente) => {
-			if (idsUnicos.has(paciente.id)) return false
-			idsUnicos.add(paciente.id)
-			return true
-		})
+		searchResults.value = await pacientesService.buscarParaSeleccion(term)
 
 		if (searchResults.value.length === 0) {
 			searchError.value = 'No se encontraron pacientes con ese nombre o apellido.'
@@ -928,7 +881,7 @@ const handleSearch = async () => {
 	}
 }
 
-const selectPaciente = (item: Paciente) => {
+const selectPaciente = (item: PacienteSeleccion) => {
 	paciente.value = item
 	searchResults.value = []
 	searchError.value = null

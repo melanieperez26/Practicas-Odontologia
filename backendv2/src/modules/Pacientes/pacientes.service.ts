@@ -28,6 +28,8 @@ interface PacienteFiltersDto {
   orderDirection?: 'asc' | 'desc';
 }
 
+const seleccionPaciente = { id: true, nombre: true, apellido: true, activo: true } as const;
+
 export interface HistorialActor {
   id: number;
   role: { nombre: string };
@@ -51,7 +53,7 @@ export class PacientesService {
   /**
    * Crear un nuevo paciente
    */
-  async create(createPacienteDto: CreatePacienteDto): Promise<PacienteResponseDto> {
+  async create(createPacienteDto: CreatePacienteDto, registradoPorId?: number): Promise<PacienteResponseDto> {
     await this.validateUniqueEmail(createPacienteDto.email);
     await this.validateUniqueDocument(
       createPacienteDto.tipoDocumento,
@@ -61,6 +63,7 @@ export class PacientesService {
 
     const paciente = await this.prisma.paciente.create({
       data: {
+        registradoPorId,
         nombre: createPacienteDto.nombre,
         apellido: createPacienteDto.apellido,
         email: createPacienteDto.email || null,
@@ -109,9 +112,9 @@ export class PacientesService {
       orderDirection = 'desc',
     } = filters;
 
-    const where = this.buildWhereConditions(filters) as any;
-    // Los pacientes son compartidos por el equipo clínico: estudiantes,
-    // profesores y administradores pueden buscarlos y crear casos.
+    const where: Prisma.PacienteWhereInput = {
+      AND: [this.buildWhereConditions(filters), actor ? this.alcanceFicha(actor) : {}],
+    };
 
     const [pacientes, total] = await Promise.all([
       this.prisma.paciente.findMany({
@@ -151,10 +154,61 @@ export class PacientesService {
     if (!paciente) {
       throw new NotFoundException(`Paciente con ID ${id} no encontrado`);
     }
-    // La consulta individual permite iniciar nuevos casos sin requerir
-    // que el paciente ya tenga un caso asociado.
-
+    if (actor && actor.role.nombre !== RoleEnum.ADMIN) {
+      await this.verificarAccesoFicha(id, actor);
+    }
     return this.transformToResponseDto(paciente);
+  }
+
+  async buscarParaSeleccion(termino: string) {
+    const palabras = termino.trim().split(/\s+/).filter(Boolean);
+    if (palabras.join('').length < 2) return [];
+
+    return this.prisma.paciente.findMany({
+      where: {
+        activo: true,
+        AND: palabras.map((palabra) => ({
+          OR: [
+            { nombre: { contains: palabra, mode: 'insensitive' } },
+            { apellido: { contains: palabra, mode: 'insensitive' } },
+          ],
+        })),
+      },
+      select: seleccionPaciente,
+      orderBy: [{ apellido: 'asc' }, { nombre: 'asc' }, { id: 'asc' }],
+      take: 25,
+    });
+  }
+
+  async obtenerParaSeleccion(id: number) {
+    const paciente = await this.prisma.paciente.findFirst({
+      where: { id, activo: true },
+      select: seleccionPaciente,
+    });
+    if (!paciente) throw new NotFoundException('No se encontró un paciente activo para seleccionar');
+    return paciente;
+  }
+
+  async verificarAccesoFicha(id: number, actor: HistorialActor) {
+    if (actor.role.nombre === RoleEnum.ADMIN) return;
+    const permitido = await this.prisma.paciente.findFirst({
+      where: { id, AND: [this.alcanceFicha(actor)] },
+      select: { id: true },
+    });
+    if (!permitido) throw new ForbiddenException('No tiene acceso a la ficha de este paciente');
+  }
+
+  private alcanceFicha(actor: HistorialActor): Prisma.PacienteWhereInput {
+    if (actor.role.nombre === RoleEnum.ADMIN) return {};
+    const rol = actor.role.nombre;
+    if (rol !== RoleEnum.PROFESOR && rol !== RoleEnum.ESTUDIANTE) {
+      throw new ForbiddenException('No tiene acceso a las fichas de pacientes');
+    }
+
+    const vinculo = rol === RoleEnum.PROFESOR
+      ? { profesorId: actor.id }
+      : { estudianteId: actor.id };
+    return { OR: [{ registradoPorId: actor.id }, { casosClinicos: { some: vinculo } }] };
   }
 
   /**

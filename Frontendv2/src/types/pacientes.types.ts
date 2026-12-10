@@ -17,6 +17,13 @@ export enum TipoDocumentoRepresentante {
   OTRO = 'OTRO'
 }
 
+export interface PacienteSeleccion {
+  id: number
+  nombre: string
+  apellido: string
+  activo: boolean
+}
+
 export interface Paciente {
   id: number
   nombre: string

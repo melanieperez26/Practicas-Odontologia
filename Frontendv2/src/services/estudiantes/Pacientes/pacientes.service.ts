@@ -5,6 +5,7 @@
 import { apiClient } from '@/Config/api'
 import type {
   Paciente,
+  PacienteSeleccion,
   CreatePacienteDto,
   UpdatePacienteDto,
   PaginatedPacientes,
@@ -13,6 +14,18 @@ import type {
 } from '@/types/pacientes.types'
 
 export const pacientesService = {
+  async buscarParaSeleccion(termino: string): Promise<PacienteSeleccion[]> {
+    const response = await apiClient.get<PacienteSeleccion[]>('/pacientes/seleccion', {
+      params: { q: termino }
+    })
+    return response.data
+  },
+
+  async obtenerParaSeleccion(id: number): Promise<PacienteSeleccion> {
+    const response = await apiClient.get<PacienteSeleccion>(`/pacientes/seleccion/${id}`)
+    return response.data
+  },
+
   /**
    * Obtener todos los pacientes
    */

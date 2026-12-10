@@ -35,11 +35,12 @@ describe('GET /pacientes/:id/historial-completo (HTTP aislado)', () => {
   const findUnique = jest.fn(({ where, include }: {
     where: { id: number };
     include: {
-      casosClinicos: { where?: { profesorId?: number; estudianteId?: number } };
+      casosClinicos?: { where?: { profesorId?: number; estudianteId?: number } };
       EncuestaTamizaje: false | object;
     };
   }) => {
     if (where.id !== 7 && where.id !== 8) return null;
+    if (!include.casosClinicos) return { id: where.id, nombre: 'Paciente ficticio', telefono: '0990000000' };
     const filtro = include.casosClinicos.where;
     const visibles = where.id === 8 ? [] : casos.filter((caso) =>
       (filtro?.profesorId === undefined || filtro.profesorId === caso.profesorId) &&
@@ -51,6 +52,11 @@ describe('GET /pacientes/:id/historial-completo (HTTP aislado)', () => {
         EncuestaTamizaje: where.id === 8 ? [] : [{ id: 501, pacienteId: where.id, fecha }],
       }),
     };
+  });
+  const seleccion = { id: 8, nombre: 'Paciente', apellido: 'Ficticio', activo: true };
+  const findFirst = jest.fn(({ where, select }) => {
+    if (select.nombre) return where.id === 8 ? seleccion : null;
+    return where.id === 8 && where.AND[0].OR[0].registradoPorId === 11 ? { id: 8 } : null;
   });
   const respuestas = jest.fn().mockResolvedValue([{ respuesta: 'tamizaje-clinico-privado' }]);
   const preguntas = jest.fn().mockResolvedValue([{ id: 1, soloMujer: false }]);
@@ -83,7 +89,7 @@ describe('GET /pacientes/:id/historial-completo (HTTP aislado)', () => {
         {
           provide: PrismaService,
           useValue: {
-            paciente: { findUnique },
+            paciente: { findUnique, findFirst },
             preguntaTamizaje: { findMany: preguntas },
             respuestaTamizaje: { findMany: respuestas },
           },
@@ -106,6 +112,35 @@ describe('GET /pacientes/:id/historial-completo (HTTP aislado)', () => {
       role: RoleEnum.ADMIN,
     })}`);
   }
+
+  function consulta(path: string, actor: number) {
+    return request(app.getHttpServer()).get(path).set('Authorization', 'Bearer ' + jwt.sign({
+      email: actor + '@example.invalid',
+      sub: actor,
+    }));
+  }
+
+  it('permite al estudiante registrante consultar la ficha antes de crear el primer caso', async () => {
+    const { body } = await consulta('/pacientes/8', 11).expect(200);
+    expect(body.telefono).toBe('0990000000');
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 8, AND: [{ OR: [
+        { registradoPorId: 11 },
+        { casosClinicos: { some: { estudianteId: 11 } } },
+      ] }] },
+      select: { id: true },
+    });
+  });
+
+  it('ofrece una selección mínima y restringe la ficha completa de un paciente ajeno', async () => {
+    const { body } = await consulta('/pacientes/seleccion/8', 13).expect(200);
+    expect(body).toEqual(seleccion);
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 8, activo: true },
+      select: { id: true, nombre: true, apellido: true, activo: true },
+    });
+    await consulta('/pacientes/8', 13).expect(403);
+  });
 
   it('permite al administrador ver todos los casos y el tamizaje', async () => {
     const { body } = await historial(7, 1).expect(200);

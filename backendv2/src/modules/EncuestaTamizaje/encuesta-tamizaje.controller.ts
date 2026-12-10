@@ -1,11 +1,15 @@
-import { Controller, Get, Post, Body, Param, ParseIntPipe, UseGuards } from '@nestjs/common'
+import { Controller, Get, Post, Body, Param, ParseIntPipe, Req, UseGuards } from '@nestjs/common'
 import { EncuestaTamizajeService } from './encuesta-tamizaje.service'
 import { CreatePreguntaTamizajeDto, GuardarEncuestaDto } from './dto'
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard'
+import { PacientesService, type HistorialActor } from '../Pacientes/pacientes.service'
 
 @Controller('encuesta-tamizaje')
 export class EncuestaTamizajeController {
-  constructor(private service: EncuestaTamizajeService) {}
+  constructor(
+    private readonly service: EncuestaTamizajeService,
+    private readonly pacientesService: PacientesService,
+  ) {}
 
   /**
    * GET /encuesta-tamizaje/preguntas
@@ -42,7 +46,11 @@ export class EncuestaTamizajeController {
    */
   @Get('pacientes/:pacienteId/progreso')
   @UseGuards(JwtAuthGuard)
-  async obtenerProgresoEncuesta(@Param('pacienteId', ParseIntPipe) pacienteId: number) {
+  async obtenerProgresoEncuesta(
+    @Param('pacienteId', ParseIntPipe) pacienteId: number,
+    @Req() request: { user: HistorialActor },
+  ) {
+    await this.pacientesService.verificarAccesoFicha(pacienteId, request.user)
     const progreso = await this.service.obtenerProgresoEncuesta(pacienteId)
 
     if (!progreso) {
@@ -65,7 +73,11 @@ export class EncuestaTamizajeController {
    */
   @Get('pacientes/:pacienteId')
   @UseGuards(JwtAuthGuard)
-  async obtenerEncuestaPaciente(@Param('pacienteId', ParseIntPipe) pacienteId: number) {
+  async obtenerEncuestaPaciente(
+    @Param('pacienteId', ParseIntPipe) pacienteId: number,
+    @Req() request: { user: HistorialActor },
+  ) {
+    await this.pacientesService.verificarAccesoFicha(pacienteId, request.user)
     const encuesta = await this.service.obtenerEncuestaPaciente(pacienteId)
 
     if (!encuesta) {
@@ -88,7 +100,11 @@ export class EncuestaTamizajeController {
    */
   @Get('pacientes/:pacienteId/historial')
   @UseGuards(JwtAuthGuard)
-  async obtenerHistorialEncuestas(@Param('pacienteId', ParseIntPipe) pacienteId: number) {
+  async obtenerHistorialEncuestas(
+    @Param('pacienteId', ParseIntPipe) pacienteId: number,
+    @Req() request: { user: HistorialActor },
+  ) {
+    await this.pacientesService.verificarAccesoFicha(pacienteId, request.user)
     const historial = await this.service.obtenerHistorialEncuestas(pacienteId)
 
     return {
@@ -104,7 +120,11 @@ export class EncuestaTamizajeController {
    */
   @Post('pacientes/:pacienteId/nueva-version')
   @UseGuards(JwtAuthGuard)
-  async crearNuevaVersion(@Param('pacienteId', ParseIntPipe) pacienteId: number) {
+  async crearNuevaVersion(
+    @Param('pacienteId', ParseIntPipe) pacienteId: number,
+    @Req() request: { user: HistorialActor },
+  ) {
+    await this.pacientesService.verificarAccesoFicha(pacienteId, request.user)
     const nuevaEncuesta = await this.service.crearNuevaVersion(pacienteId)
 
     return {
@@ -120,7 +140,8 @@ export class EncuestaTamizajeController {
    */
   @Post('respuestas')
   @UseGuards(JwtAuthGuard)
-  async guardarEncuesta(@Body() dto: GuardarEncuestaDto) {
+  async guardarEncuesta(@Body() dto: GuardarEncuestaDto, @Req() request: { user: HistorialActor }) {
+    await this.pacientesService.verificarAccesoFicha(dto.pacienteId, request.user)
     const resultado = await this.service.guardarEncuesta(dto)
 
     return {

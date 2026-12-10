@@ -58,6 +58,7 @@ model Usuario {
   tratamientosComoDocente     Tratamiento[]         @relation("TratamientosComoDocente")
   tratamientosComoEstudiante  Tratamiento[]         @relation("TratamientosComoEstudiante")
   parroquia                   Parroquia?            @relation(fields: [parroquiaId], references: [id])
+  pacientesRegistrados        Paciente[]            @relation("PacientesRegistrados")
   role                        Role                  @relation(fields: [roleId], references: [id])
   especialidades              UsuarioEspecialidad[] @relation("EspecialidadesPorUsuario")
   permisosOtorgados           UsuarioPermiso[]      @relation("PermisosOtorgados")
@@ -152,11 +153,14 @@ model Paciente {
   tipoDocumentoRep     TipoDocumentoRepresentante?
   numeroDocumento      String?                     @unique
   tipoDocumento        TipoDocumento?
+  registradoPorId      Int?                        @map("registrado_por_id")
+  registradoPor        Usuario?                    @relation("PacientesRegistrados", fields: [registradoPorId], references: [id], onDelete: SetNull)
   casosClinicos        CasoClinico[]               @relation("CasosClinicosPorPaciente")
   citas                Cita[]                      @relation("CitasPorPaciente")
   EncuestaTamizaje     EncuestaTamizaje[]
   parroquia            Parroquia                   @relation(fields: [parroquiaId], references: [id])
 
+  @@index([registradoPorId])
   @@map("Pacientes")
 }
 

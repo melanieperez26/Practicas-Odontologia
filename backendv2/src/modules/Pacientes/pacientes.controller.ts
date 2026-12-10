@@ -41,8 +41,23 @@ export class PacientesController {
   @Post()
   @Roles(...ROLES_CONSULTA_PACIENTES)
   @HttpCode(HttpStatus.CREATED)
-  async create(@Body() createPacienteDto: CreatePacienteDto): Promise<PacienteResponseDto> {
-    return this.pacientesService.create(createPacienteDto);
+  async create(
+    @Body() createPacienteDto: CreatePacienteDto,
+    @Req() request: { user: HistorialActor },
+  ): Promise<PacienteResponseDto> {
+    return this.pacientesService.create(createPacienteDto, request.user.id);
+  }
+
+  @Get('seleccion')
+  @Roles(...ROLES_CONSULTA_PACIENTES)
+  buscarParaSeleccion(@Query('q') termino?: string) {
+    return this.pacientesService.buscarParaSeleccion(typeof termino === 'string' ? termino : '');
+  }
+
+  @Get('seleccion/:id')
+  @Roles(...ROLES_CONSULTA_PACIENTES)
+  obtenerParaSeleccion(@Param('id', ParseIntPipe) id: number) {
+    return this.pacientesService.obtenerParaSeleccion(id);
   }
 
   /**
