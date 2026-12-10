@@ -68,6 +68,19 @@
   color: var(--color-text-secondary);
 }
 
+.cie10-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.cie10-pagination span {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+}
+
 .cie10-form {
   display: flex;
   flex-direction: column;

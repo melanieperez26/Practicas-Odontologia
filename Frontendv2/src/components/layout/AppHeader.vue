@@ -249,7 +249,7 @@ const handleGoProfile = () => {
 
 .logout-btn:hover {
   background: var(--color-error);
-  color: white;
+  color: var(--color-text-inverse);
   border-color: var(--color-error);
 }
 

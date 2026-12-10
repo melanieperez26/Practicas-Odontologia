@@ -1,4 +1,5 @@
 import './assets/styles/global.css'
+import './assets/styles/modal-form-layout.css'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'

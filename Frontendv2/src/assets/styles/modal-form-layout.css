@@ -1,0 +1,36 @@
+:is(
+  .modal-body,
+  .tratamientos-modal-body,
+  .historial-modal-body,
+  .profesor-historial-body
+) {
+  width: min(100%, 1080px) !important;
+  max-width: 1080px !important;
+  margin-inline: auto !important;
+}
+
+.modal-footer,
+.tratamientos-modal-footer,
+.profesor-historial-footer {
+  padding-inline: max(clamp(1rem, 3vw, 2rem), calc((100vw - 1080px) / 2)) !important;
+}
+
+.user-editor-modal .form-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.user-editor-modal .form-grid > .full-width {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .user-editor-modal .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .user-editor-modal .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

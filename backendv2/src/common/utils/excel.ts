@@ -1,6 +1,9 @@
-import ExcelJS from 'exceljs';
+import * as ExcelJS from 'exceljs';
 
 export type ExcelRow = Record<string, string>;
+
+const MAX_EXCEL_ROWS = 10_000;
+const MAX_EXCEL_COLUMNS = 50;
 
 export async function readFirstWorksheetRows(buffer: Buffer): Promise<ExcelRow[]> {
   const workbook = new ExcelJS.Workbook();
@@ -24,6 +27,13 @@ export async function readFirstWorksheetRows(buffer: Buffer): Promise<ExcelRow[]
   }
 
   const headerRow = worksheet.getRow(1);
+  if (worksheet.rowCount > MAX_EXCEL_ROWS + 1) {
+    throw new Error(`El archivo no puede superar ${MAX_EXCEL_ROWS} filas de datos`);
+  }
+  if (headerRow.cellCount > MAX_EXCEL_COLUMNS) {
+    throw new Error(`El archivo no puede superar ${MAX_EXCEL_COLUMNS} columnas`);
+  }
+
   const rows: ExcelRow[] = [];
 
   for (let rowNumber = 2; rowNumber <= worksheet.rowCount; rowNumber++) {

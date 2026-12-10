@@ -16,7 +16,7 @@ import {
   UsuarioFiltersDto,
 } from './dto';
 import * as bcrypt from 'bcrypt';
-import ExcelJS from 'exceljs';
+import * as ExcelJS from 'exceljs';
 import { Prisma, TipoDocumento } from '@prisma/client';
 import { readFirstWorksheetRows } from '../../common/utils/excel';
 import { RoleEnum } from '../../common/enums/roles.enum';

@@ -1,13 +1,3 @@
-<!--
-  Vista: Dashboard
-  
-  Página principal del sistema después del login.
-  Muestra tarjetas de bienvenida e información del usuario actual.
-  
-  NOTA: El header y sidebar son manejados por AppLayout,
-  esta vista solo contiene el contenido específico del dashboard.
--->
-
 <template>
   <div class="dashboard-page">
     <section class="welcome-panel">
@@ -305,6 +295,7 @@ const quickActions = computed(() => {
   margin: 0;
   font-size: 1.15rem;
   color: var(--color-text-primary);
+  font-size: 1rem;
 }
 
 .panel-heading .eyebrow {
@@ -478,4 +469,16 @@ const quickActions = computed(() => {
     min-height: 86px;
   }
 }
+
+.quick-action:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-action {
+    transition: none;
+  }
+}
+
 </style>

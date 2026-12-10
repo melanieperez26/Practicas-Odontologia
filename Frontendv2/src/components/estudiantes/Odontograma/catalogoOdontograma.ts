@@ -3,7 +3,8 @@ export const caras = [
   { codigo: 'L', nombre: 'Lingual / Palatina' },
   { codigo: 'M', nombre: 'Mesial' },
   { codigo: 'D', nombre: 'Distal' },
-  { codigo: 'O', nombre: 'Oclusal / Incisal' },
+  { codigo: 'O', nombre: 'Oclusal' },
+  { codigo: 'I', nombre: 'Incisal' },
 ]
 
 export const condiciones = [
@@ -14,3 +15,11 @@ export const condiciones = [
   { value: 'MOVILIDAD', label: 'Movilidad', colorClass: 'condicion-movilidad', color: '#6f42c1' },
   { value: 'AUSENTE', label: 'Ausente', colorClass: 'condicion-ausente', color: '#6c757d' },
 ]
+
+export function getCarasPorDiente(diente: string) {
+  const posicion = Number(diente[1])
+  if (!Number.isInteger(posicion) || posicion < 1 || posicion > 8) return caras
+
+  const caraNoAplicable = posicion <= 3 ? 'O' : 'I'
+  return caras.filter(({ codigo }) => codigo !== caraNoAplicable)
+}

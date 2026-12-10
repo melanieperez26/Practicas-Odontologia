@@ -153,6 +153,9 @@ import { especialidadesService } from '@/services/Admin/especialidades.service'
 import { casosClinicosService, type ProfesorElegible } from '@/services/estudiantes/CasosClinicos/casos-clinicos.service'
 import citasService, { type Cita } from '@/services/estudiantes/Citas/citas.service'
 import type { Paciente } from '@/types/pacientes.types'
+import { getErrorMessage } from '@/utils/errorHandler'
+
+defineOptions({ name: 'AgendaView' })
 import type { Especialidad } from '@/types/especialidades.types'
 import '@/assets/styles/Estudiantes/Agenda.css'
 
@@ -345,7 +348,7 @@ const loadData = async () => {
 	isLoading.value = true
 	try {
 		citas.value = await citasService.obtenerCitas()
-	} catch (error) {
+	} catch {
 		toast.error('No se pudo cargar la agenda de citas')
 	} finally {
 		isLoading.value = false
@@ -399,8 +402,8 @@ const handleSubmit = async () => {
 
 		await loadData()
 		closeModal()
-	} catch (error: any) {
-		formError.value = error?.response?.data?.message || 'No se pudo guardar la cita.'
+	} catch (error: unknown) {
+		formError.value = getErrorMessage(error)
 		toast.error(formError.value)
 	} finally {
 		isSaving.value = false

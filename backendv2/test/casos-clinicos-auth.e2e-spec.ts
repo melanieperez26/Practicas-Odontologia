@@ -34,6 +34,9 @@ describe('CasosClinicosController auth (isolated e2e)', () => {
   const service = {
     listProfesoresElegibles: jest.fn().mockResolvedValue(profesores),
     create: jest.fn().mockResolvedValue({ id: 7 }),
+    findAssignableProfessors: jest.fn().mockResolvedValue([
+      { id: 21, nombre: 'Ana', apellido: 'Paz', especialidades: [{ id: 5 }] },
+    ]),
     findByProfesor: jest.fn().mockResolvedValue([]),
     findByEstudiante: jest.fn().mockResolvedValue([]),
     findOne: jest.fn().mockResolvedValue({ id: 7 }),
@@ -93,6 +96,19 @@ describe('CasosClinicosController auth (isolated e2e)', () => {
       .get('/casos-clinicos/estudiante/11')
       .set('Authorization', authorization)
       .expect(200);
+  });
+
+  it('allows a student to load the assignable professor catalog', async () => {
+    const url = '/casos-clinicos/profesores-asignables';
+    await request(app.getHttpServer()).get(url).expect(401);
+    await request(app.getHttpServer())
+      .get(url)
+      .set('Authorization', `Bearer ${tokenFor(RoleEnum.SECRETARIO)}`)
+      .expect(403);
+    await request(app.getHttpServer())
+      .get(url)
+      .set('Authorization', `Bearer ${tokenFor(RoleEnum.ESTUDIANTE)}`)
+      .expect(200, [{ id: 21, nombre: 'Ana', apellido: 'Paz', especialidades: [{ id: 5 }] }]);
   });
 
   it('allows a professor to list assigned cases and review them', async () => {

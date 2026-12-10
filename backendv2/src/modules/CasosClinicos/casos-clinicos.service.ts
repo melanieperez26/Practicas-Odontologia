@@ -18,6 +18,10 @@ interface AuthenticatedUser {
 export class CasosClinicosService {
   constructor(private readonly prisma: PrismaService) {}
 
+  findAssignableProfessors() {
+    return this.listProfesoresElegibles();
+  }
+
   async listProfesoresElegibles() {
     const profesores = await this.prisma.usuario.findMany({
       where: {

@@ -7,7 +7,11 @@ import { RoleEnum } from '../common/enums/roles.enum';
 jest.mock('../modules/Pacientes/pacientes.service', () => ({
   PacientesService: class PacientesService {},
 }));
+jest.mock('../modules/CIE10/cie10.service', () => ({
+  Cie10Service: class Cie10Service {},
+}));
 import { PacientesController } from '../modules/Pacientes/pacientes.controller';
+import { Cie10Controller } from '../modules/CIE10/cie10.controller';
 
 describe('RolesGuard', () => {
   const guard = new RolesGuard(new Reflector());
@@ -57,5 +61,23 @@ describe('RolesGuard', () => {
 
     expect(guards).toContain(JwtAuthGuard);
     expect(guards).toContain(RolesGuard);
+  });
+
+  it('allows only administrators to change CIE10 entries', () => {
+    const contextForCie10 = (method: string, roleName: string): ExecutionContext => ({
+      getHandler: () => (Cie10Controller.prototype as any)[method],
+      getClass: () => Cie10Controller,
+      switchToHttp: () => ({
+        getRequest: () => ({ user: { role: { nombre: roleName } } }),
+      }),
+    }) as unknown as ExecutionContext;
+
+    for (const method of ['create', 'update', 'remove', 'importExcel']) {
+      expect(guard.canActivate(contextForCie10(method, RoleEnum.ADMIN))).toBe(true);
+      expect(guard.canActivate(contextForCie10(method, RoleEnum.PROFESOR))).toBe(false);
+      expect(guard.canActivate(contextForCie10(method, RoleEnum.ESTUDIANTE))).toBe(false);
+    }
+
+    expect(guard.canActivate(contextForCie10('findAll', RoleEnum.SECRETARIO))).toBe(true);
   });
 });

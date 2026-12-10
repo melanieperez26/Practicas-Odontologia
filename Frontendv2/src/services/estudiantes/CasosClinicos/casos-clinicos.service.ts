@@ -9,7 +9,8 @@ import type {
   UpdateEstadoCasoDto,
   CrearObservacionDto,
   Observacion,
-  CasoClinicoListItem
+  CasoClinicoListItem,
+  ProfesorAsignable
 } from '@/types/casosClinicos.types'
 
 const BASE_URL = '/casos-clinicos'
@@ -24,6 +25,11 @@ export interface ProfesorElegible {
 export const casosClinicosService = {
   async getProfesoresElegibles(): Promise<ProfesorElegible[]> {
     const response = await apiClient.get<ProfesorElegible[]>(`${BASE_URL}/profesores-elegibles`)
+    return response.data
+  },
+
+  async getProfesoresAsignables(): Promise<ProfesorAsignable[]> {
+    const response = await apiClient.get<ProfesorAsignable[]>(BASE_URL + '/profesores-asignables')
     return response.data
   },
 

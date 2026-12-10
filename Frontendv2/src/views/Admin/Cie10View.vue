@@ -18,7 +18,7 @@
         <input
           ref="importInputRef"
           type="file"
-          accept=".xlsx,.xls"
+          accept=".xlsx"
           style="display: none"
           @change="handleImportExcel"
         />
@@ -34,9 +34,9 @@
               type="search"
               placeholder="Buscar por código o descripción"
               aria-label="Buscar código CIE10"
-              @input="fetchData"
+              @input="handleFiltersChange"
             />
-            <select v-model="tipoFilter" @change="fetchData" aria-label="Filtrar por tipo">
+            <select v-model="tipoFilter" @change="handleFiltersChange" aria-label="Filtrar por tipo">
               <option value="">Todos los tipos</option>
               <option value="CIE10">CIE10</option>
               <option value="PROCEDIMIENTO">PROCEDIMIENTO</option>
@@ -74,6 +74,26 @@
             </tbody>
           </table>
         </div>
+
+        <nav v-if="totalPages > 1" class="cie10-pagination" aria-label="Paginación CIE10">
+          <button
+            class="btn btn-secondary"
+            type="button"
+            :disabled="isLoading || currentPage <= 1"
+            @click="changePage(currentPage - 1)"
+          >
+            Anterior
+          </button>
+          <span>Página {{ currentPage }} de {{ totalPages }}</span>
+          <button
+            class="btn btn-secondary"
+            type="button"
+            :disabled="isLoading || currentPage >= totalPages"
+            @click="changePage(currentPage + 1)"
+          >
+            Siguiente
+          </button>
+        </nav>
 
         <div v-if="importSummary" class="import-summary">
           Excel procesado: {{ importSummary.creados }} creados, {{ importSummary.actualizados }} actualizados,
@@ -125,7 +145,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useToast } from '@/composables/useToast'
 import { getErrorMessage } from '@/utils/errorHandler'
 import { cie10Service } from '@/services/Admin/cie10.service'
@@ -137,12 +157,16 @@ const toast = useToast()
 
 const items = ref<Cie10Item[]>([])
 const total = ref(0)
+const totalPages = ref(0)
+const currentPage = ref(1)
 const isLoading = ref(false)
 const isEditing = ref(false)
 const searchTerm = ref('')
 const tipoFilter = ref('')
 const importInputRef = ref<HTMLInputElement | null>(null)
 const importSummary = ref<Cie10ImportResult | null>(null)
+let searchTimeout: ReturnType<typeof setTimeout> | undefined
+let latestRequest = 0
 
 const form = reactive({
   codigo: '',
@@ -151,22 +175,49 @@ const form = reactive({
 })
 
 const fetchData = async () => {
+  if (searchTimeout) {
+    clearTimeout(searchTimeout)
+    searchTimeout = undefined
+  }
+  const requestId = ++latestRequest
+
   try {
     isLoading.value = true
     const response = await cie10Service.getAll({
       search: searchTerm.value || undefined,
       tipo: tipoFilter.value || undefined,
-      page: 1,
-      limit: 200
+      page: currentPage.value,
+      limit: 50
     })
 
+    if (requestId !== latestRequest) return
     items.value = response.data
     total.value = response.meta.total
+    totalPages.value = response.meta.totalPages
   } catch (error) {
-    toast.error(getErrorMessage(error))
+    if (requestId === latestRequest) {
+      toast.error(getErrorMessage(error))
+    }
   } finally {
-    isLoading.value = false
+    if (requestId === latestRequest) {
+      isLoading.value = false
+    }
   }
+}
+
+const handleFiltersChange = () => {
+  currentPage.value = 1
+  latestRequest += 1
+  if (searchTimeout) clearTimeout(searchTimeout)
+  searchTimeout = setTimeout(() => {
+    void fetchData()
+  }, 300)
+}
+
+const changePage = (page: number) => {
+  if (page < 1 || page > totalPages.value || page === currentPage.value) return
+  currentPage.value = page
+  void fetchData()
 }
 
 const handleSubmit = async () => {
@@ -211,6 +262,9 @@ const removeItem = async (codigo: string) => {
     isLoading.value = true
     await cie10Service.delete(codigo)
     toast.success('Código eliminado correctamente')
+    if (items.value.length === 1 && currentPage.value > 1) {
+      currentPage.value -= 1
+    }
     await fetchData()
   } catch (error) {
     toast.error(getErrorMessage(error))
@@ -255,10 +309,22 @@ const handleImportExcel = async (event: Event) => {
 
   if (!file) return
 
+  if (!file.name.toLowerCase().endsWith('.xlsx')) {
+    toast.error('Selecciona un archivo Excel .xlsx')
+    input.value = ''
+    return
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    toast.error('El archivo no puede superar los 10 MB')
+    input.value = ''
+    return
+  }
+
   try {
     isLoading.value = true
     importSummary.value = await cie10Service.importExcel(file)
     toast.success('Excel importado correctamente')
+    currentPage.value = 1
     await fetchData()
   } catch (error) {
     toast.error(getErrorMessage(error))
@@ -269,4 +335,8 @@ const handleImportExcel = async (event: Event) => {
 }
 
 onMounted(fetchData)
+onBeforeUnmount(() => {
+  if (searchTimeout) clearTimeout(searchTimeout)
+  latestRequest += 1
+})
 </script>

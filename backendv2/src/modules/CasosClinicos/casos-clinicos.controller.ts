@@ -41,6 +41,12 @@ export class CasosClinicosController {
     return this.service.create(dto, request.user);
   }
 
+  @Get('profesores-asignables')
+  @Roles(RoleEnum.ADMIN, RoleEnum.ESTUDIANTE)
+  findAssignableProfessors() {
+    return this.service.findAssignableProfessors();
+  }
+
   @Get('profesores-elegibles')
   @Roles(RoleEnum.ADMIN, RoleEnum.ESTUDIANTE)
   listProfesoresElegibles() {

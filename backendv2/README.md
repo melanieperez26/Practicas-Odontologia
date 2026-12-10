@@ -61,7 +61,7 @@ $ npm install
 Si vas a subir el backend a un servidor, sigue este orden:
 
 1. Usa Node.js 20 LTS.
-2. Configura el archivo `.env` con al menos `DATABASE_URL` y `JWT_SECRET`.
+2. Configura el archivo `.env` con `DATABASE_URL`, `JWT_SECRET` y `CORS_ORIGINS`. En producción, `CORS_ORIGINS` debe contener uno o más orígenes HTTPS separados por comas.
 3. Instala dependencias con `npm install`.
 4. Genera el cliente de Prisma con `npx prisma generate`.
 5. Compila el proyecto con `npm run build`.
@@ -112,39 +112,37 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 
 Este proyecto evita el uso de `npm audit fix --force` salvo revisión técnica explícita.
 
-Estado actual del backend:
-- `npm audit --omit=dev` reportó 6 vulnerabilidades en noviembre de 2026.
-- Solo las dependencias compatibles se corrigieron sin `npm audit fix --force`.
-- Quedan 2 alertas altas y 4 moderadas relacionadas principalmente con `qs` y `brace-expansion`.
-- No se considera al backend listo para datos clínicos reales hasta completar las dependencias incompatibles pendientes.
+Estado revisado el 6 de diciembre de 2026:
+- `npm audit` no reporta vulnerabilidades en el backend ni en sus dependencias de desarrollo.
+- La actualización se realizó sin `npm audit fix --force`; se fijó `glob` en la versión corregida y se actualizaron las herramientas TypeScript.
+- El inicio de sesión tiene un límite dedicado de solicitudes y la API mantiene el límite general.
+- CIE10 permite lectura a usuarios autenticados, pero reserva cambios e importación para administradores.
+- Las importaciones Excel se limitan a `.xlsx` de hasta 10 MB y el lector rechaza hojas con más de 10 000 filas de datos o 50 columnas.
+- Los adjuntos generales comparan extensión, MIME y firma del contenido; las cargas conservan un máximo de 20 MB.
+- En producción se exige una lista explícita de orígenes CORS válidos.
 - `bcrypt` se usa para proteger contraseñas; no debe reemplazarse por texto plano.
-- Las cargas usan `multer` 2.5.0 con límites de tamaño y validación de tipo.
 - La importación y exportación de Excel se hace con `exceljs`.
-- CORS se configura con `CORS_ORIGINS`.
 - Helmet y rate limiting están habilitados.
 - El inicio valida `DATABASE_URL` y una longitud mínima de `JWT_SECRET`.
 
 Qué sigue requiriendo atención:
-- Las alertas que aparezcan solo en dependencias de desarrollo no bloquean el despliegue.
 - Cualquier nueva dependencia debe revisarse antes de incorporarla al árbol de producción.
-- Si cambias librerías de autenticación, Excel o subida de archivos, vuelve a ejecutar `npm audit --omit=dev` y las pruebas.
+- El frontend conserva el JWT en `localStorage`; migrarlo a cookies `HttpOnly` requiere coordinar configuración de dominio, CORS y protección CSRF antes de cambiar el flujo.
+- Las verificaciones de autorización de datos clínicos deben mantenerse en el backend y probarse con los roles reales del entorno.
+- Si cambias librerías de autenticación, Excel o subida de archivos, vuelve a ejecutar `npm audit` y las pruebas.
 
 Este enfoque está alineado con prácticas reales de ingeniería de software y estándares académicos.
 
 ## Validación realizada
 
 ```sh
+npm audit
 npm run build
 npm test -- --runInBand
 npm run test:e2e -- --runInBand
-npm audit --omit=dev
 ```
 
-Resultados registrados:
-- Backend compilado correctamente.
-- 75 pruebas unitarias aprobadas.
-- 54 pruebas E2E aprobadas con conexión PostgreSQL.
-- El frontend compila con `npm run build`.
+Se configuró un workflow de GitHub Actions para ejecutar auditoría de dependencias, compilación, lint y pruebas unitarias para frontend y backend en cada cambio y semanalmente.
 
 ## Autor del Proyecto
 

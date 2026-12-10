@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, h, useId } from 'vue'
+import { computed, defineAsyncComponent, h, ref, useId, watch } from 'vue'
 import type { useOdontograma } from '@/composables/useOdontograma'
 import OdontogramaEditor from './OdontogramaEditor.vue'
-import { caras, condiciones } from './catalogoOdontograma'
+import { caras, condiciones, getCarasPorDiente } from './catalogoOdontograma'
 
 const props = defineProps<{ estado: ReturnType<typeof useOdontograma>; disabled?: boolean }>()
 const Odontograma3DViewer = defineAsyncComponent({
@@ -13,17 +13,38 @@ const Odontograma3DViewer = defineAsyncComponent({
 })
 const { dientes, observacionGeneral, conclusion, seleccion, pieza, caraActiva,
   seleccionar, editarCara, quitarCara } = props.estado
-const carasDisponibles = computed(() => [
-  ...caras,
-  ...(pieza.value?.caras ?? [])
-    .filter(({ cara }) => !caras.some(({ codigo }) => codigo === cara))
-    .map(({ cara }) => ({ codigo: cara, nombre: cara })),
-])
+const carasDisponibles = computed(() => {
+  const carasDeLaPieza = seleccion.value
+    ? getCarasPorDiente(seleccion.value.diente)
+    : caras
+  return [
+    ...carasDeLaPieza,
+    ...(pieza.value?.caras ?? [])
+      .filter(({ cara }) => !carasDeLaPieza.some(({ codigo }) => codigo === cara))
+      .map(({ cara }) => ({ codigo: cara, nombre: cara })),
+  ]
+})
 const condicionesPorCara = computed(() => new Map(
   pieza.value?.caras.map(({ cara, condicion }) => [cara, condicion || 'SIN_HALLAZGO']),
 ))
 const colores = new Map(condiciones.map(({ value, color }) => [value, color]))
 const camposId = useId()
+type TipoDenticionLocal = 'PERMANENTE' | 'TEMPORAL' | 'MIXTA'
+const tipoDenticion = ref<TipoDenticionLocal>('PERMANENTE')
+const seleccionTemporal = computed(() => !!seleccion.value && /^([5-8][1-5])$/.test(seleccion.value.diente))
+
+const esPiezaTemporal = (diente: string) => /^([5-8][1-5])$/.test(diente)
+
+watch(
+  () => dientes.value.map((diente) => diente.diente),
+  (piezas) => {
+    const tieneTemporal = piezas.some(esPiezaTemporal)
+    const tienePermanente = piezas.some((diente) => /^([1-4][1-8])$/.test(diente))
+    if (tieneTemporal && tienePermanente) tipoDenticion.value = 'MIXTA'
+    else if (tieneTemporal) tipoDenticion.value = 'TEMPORAL'
+  },
+  { immediate: true }
+)
 </script>
 
 <template>
@@ -33,13 +54,23 @@ const camposId = useId()
         v-model="dientes"
         v-model:general-observacion="observacionGeneral"
         :seleccion="seleccion"
+        :tipo-denticion="tipoDenticion"
         :disabled="disabled"
         sincronizado
         @seleccionar="seleccionar($event.diente, $event.cara)"
+        @update:tipo-denticion="tipoDenticion = $event"
       />
 
       <aside class="panel-3d" aria-label="Controles del odontograma 3D">
+        <p
+          v-if="tipoDenticion === 'TEMPORAL' || seleccionTemporal"
+          class="odontograma-3d-info"
+          role="status"
+        >
+          El visor 3D representa piezas permanentes. Registra las piezas temporales en el odontograma 2D.
+        </p>
         <Odontograma3DViewer
+          v-else
           :seleccion="seleccion?.diente ?? null"
           :dientes="dientes"
           integrado
@@ -105,23 +136,44 @@ const camposId = useId()
 .panel-3d {
   min-width: 0;
   padding: clamp(0.75rem, 2vw, 1.25rem);
-  border: 1px solid var(--color-border);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 18%, var(--color-border));
+  border-top: 4px solid var(--color-primary);
   border-radius: 1rem;
-  background: var(--color-surface);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 5%, var(--color-surface)), var(--color-surface));
+  box-shadow: 0 12px 28px rgba(35, 55, 43, 0.08);
 }
 .panel-3d fieldset {
   display: grid;
   gap: 0.5rem;
   min-width: 0;
   margin: 0.75rem 0 0;
+  padding: 0.75rem;
   border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
+  background: var(--color-background-secondary);
+}
+.panel-3d legend {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--btn-primary-text);
+  font-size: 0.78rem;
+  font-weight: 800;
 }
 .panel-3d select,
 .panel-3d textarea {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
+}
+.odontograma-3d-info {
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-info);
+  background: var(--color-background-secondary);
+  color: var(--color-text-secondary);
 }
 .superficies {
   display: flex;

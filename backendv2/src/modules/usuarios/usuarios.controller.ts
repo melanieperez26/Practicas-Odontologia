@@ -19,6 +19,7 @@ import {
   Req,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { extname } from 'path';
 import { Response } from 'express';
 import { UsuariosService } from './usuarios.service';
 import {
@@ -50,8 +51,6 @@ const ROLES_CONSULTA_USUARIOS = [RoleEnum.ADMIN, RoleEnum.PROFESOR];
  * Controlador para manejar operaciones CRUD de usuarios
  * Incluye endpoints para gestión completa de usuarios del sistema
  * 
- * NOTA: Los guards están comentados para facilitar las pruebas.
- * En producción, descomentar los guards correspondientes.
  */
 @Controller('usuarios')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -159,7 +158,25 @@ export class UsuariosController {
   @Post('import')
   @Roles(...ROLES_CONSULTA_USUARIOS)
   @HttpCode(HttpStatus.OK)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 10 * 1024 * 1024 },
+      fileFilter: (_request, file, callback) => {
+        const isXlsx = extname(file.originalname).toLowerCase() === '.xlsx';
+        const isExpectedMimeType =
+          file.mimetype ===
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+          file.mimetype === 'application/octet-stream';
+
+        if (!isXlsx || !isExpectedMimeType) {
+          callback(new BadRequestException('Solo se permiten archivos Excel .xlsx'), false);
+          return;
+        }
+
+        callback(null, true);
+      },
+    }),
+  )
   async importFromExcel(
     @UploadedFile() file: Express.Multer.File,
     @Req() request: AuthenticatedRequest,

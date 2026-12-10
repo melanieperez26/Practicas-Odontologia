@@ -136,7 +136,7 @@ const visibleSections = computed(() => {
 
 .sidebar-toggle:hover {
   background: var(--color-primary);
-  color: white;
+  color: var(--color-text-inverse);
   border-color: var(--color-primary);
 }
 
