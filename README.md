@@ -57,8 +57,14 @@ flowchart LR
 | Administrador | Gestiona usuarios, especialidades, catálogos y configuración administrativa. |
 | Profesor | Revisa casos asignados, supervisa estudiantes y registra observaciones clínicas. |
 | Estudiante | Registra pacientes, crea casos y agrega registros clínicos permitidos. |
+| Secretario | Coordina citas, selecciona estudiantes y docentes, y gestiona su propio perfil. |
 
-Secretario aparece como rol en el modelo y requiere una definición funcional más completa antes de integrarlo plenamente.
+### Recorrido clínico y agenda
+
+- El estudiante puede seleccionar a un paciente activo por nombre o apellido con los datos mínimos de identificación. La ficha general y el tamizaje requieren que el usuario haya registrado al paciente, tenga un caso vinculado o sea administrador.
+- Los tratamientos y las prescripciones quedan bloqueados mientras el caso esté en revisión. Si dos decisiones docentes se cruzan, la segunda recibe un aviso para recargar el caso. El administrador puede devolver a revisión un caso que ya figuraba en tratamiento.
+- El estudiante agenda a su nombre. Profesor, administrador y secretario seleccionan un estudiante responsable. Al agendar como profesor, el docente asignado es el usuario de la sesión. Las citas identifican al paciente por número de ficha, nombre y apellido.
+- La relación con quien registró al paciente se guarda desde la migración de alta vinculada. Las fichas anteriores conservan sus vínculos por casos clínicos. Aplica las migraciones antes de iniciar la API de esta versión.
 
 ## Módulos principales
 
