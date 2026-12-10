@@ -218,6 +218,7 @@
 import { ref, reactive } from 'vue'
 import { estudiantesService } from '@/services/Profesores/estudiantes.service'
 import { especialidadesService } from '@/services/Admin/especialidades.service'
+import { useToast } from '@/composables/useToast'
 import { getErrorMessage } from '@/utils/errorHandler'
 import type { TipoDocumento } from '@/types/usuarios.types'
 import type { Especialidad } from '@/types/especialidades.types'
@@ -273,6 +274,7 @@ const loadEspecialidades = async () => {
 
 const submitting = ref(false)
 const generalError = ref<string | null>(null)
+const toast = useToast()
 
 // Validar formulario
 const validateForm = (): boolean => {
@@ -356,10 +358,16 @@ const handleSubmit = async () => {
       activo: true
     })
 
+    // Éxito: notificar y cerrar modal
+    toast.success('Estudiante registrado correctamente')
     emit('success')
-    handleClose()
+    resetForm()
+    emit('close')
   } catch (error) {
-    generalError.value = getErrorMessage(error)
+    // Error: mostrar mensaje y MANTENER el modal abierto
+    const msg = getErrorMessage(error)
+    generalError.value = msg
+    toast.error(msg)
   } finally {
     submitting.value = false
   }

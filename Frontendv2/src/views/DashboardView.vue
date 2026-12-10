@@ -283,13 +283,13 @@ const quickActions = computed(() => {
 }
 
 .summary-card div span {
-	color: #6b7280;
+	color: var(--color-text-secondary);
 	font-size: 0.78rem;
 }
 
 .summary-card div strong {
 	margin-top: 0.25rem;
-	color: #111827;
+	color: var(--color-text-primary);
 	font-size: 0.95rem;
 }
 
@@ -317,6 +317,31 @@ const quickActions = computed(() => {
 .summary-icon.gold {
 	background: #f7f1df;
 	color: #9b7026;
+}
+
+/* === Modo oscuro: tarjetas resumen === */
+[data-theme="dark"] .summary-card div span {
+	color: var(--color-text-secondary);
+}
+[data-theme="dark"] .summary-card div strong {
+	color: var(--color-text-primary);
+}
+
+[data-theme="dark"] .summary-icon.green {
+	background: #1b4332;
+	color: #6ba078;
+}
+[data-theme="dark"] .summary-icon.blue {
+	background: #1e3a5f;
+	color: #8e9eab;
+}
+[data-theme="dark"] .summary-icon.red {
+	background: #4a1a1a;
+	color: #ef5350;
+}
+[data-theme="dark"] .summary-icon.gold {
+	background: #4a3a1a;
+	color: #ffcc02;
 }
 
 /* ========== DASHBOARD GRID ========== */
@@ -348,7 +373,11 @@ const quickActions = computed(() => {
 .panel-heading h2 {
 	margin: 0.25rem 0 0;
 	font-size: 1rem;
-	color: #111827;
+	color: var(--color-text-primary);
+}
+
+[data-theme="dark"] .panel-heading h2 {
+	color: var(--color-text-primary);
 }
 
 .panel-content-inner {
@@ -369,7 +398,7 @@ const quickActions = computed(() => {
 	grid-template-columns: 42px 1fr auto;
 	align-items: center;
 	gap: 0.75rem;
-	color: #111827;
+	color: var(--color-text-primary);
 	text-decoration: none;
 	border: 1px solid var(--color-border-light);
 	border-radius: 0.85rem;
@@ -389,7 +418,7 @@ const quickActions = computed(() => {
 	border-radius: 0.75rem;
 	display: grid;
 	place-items: center;
-	background: #edf3ef;
+	background: var(--color-background-secondary);
 	color: var(--color-primary);
 }
 
@@ -399,14 +428,21 @@ const quickActions = computed(() => {
 }
 
 .quick-action strong {
-	color: #111827;
+	color: var(--color-text-primary);
 	font-size: 0.9rem;
 }
 
 .quick-action small {
 	margin-top: 0.15rem;
-	color: #6b7280;
+	color: var(--color-text-muted);
 	font-size: 0.75rem;
+}
+
+[data-theme="dark"] .quick-action strong {
+	color: var(--color-text-primary);
+}
+[data-theme="dark"] .quick-action small {
+	color: var(--color-text-muted);
 }
 
 .action-arrow {

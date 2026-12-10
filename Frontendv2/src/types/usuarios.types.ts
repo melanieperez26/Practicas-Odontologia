@@ -107,7 +107,15 @@ export interface UsuarioFilters {
 
 export interface PaginatedUsuarios {
   data: Usuario[]
-  pagination: {
+  // El backend envía paginación en la raíz del objeto
+  total?: number
+  page?: number
+  limit?: number
+  totalPages?: number
+  hasNextPage?: boolean
+  hasPrevPage?: boolean
+  // Algunos servicios internos aún esperan objeto anidado (legacy)
+  pagination?: {
     total: number
     page: number
     limit: number

@@ -28,11 +28,13 @@ export const useEstudiantesStore = defineStore('estudiantes', () => {
     try {
       const response: PaginatedUsuarios = await estudiantesService.getAll(filters)
       estudiantes.value = response.data
+      // El backend envía pagination en la raíz del objeto (total, page, limit, totalPages),
+      // no dentro de un objeto anidado llamado 'pagination'.
       pagination.value = {
-        total: response.pagination.total,
-        page: response.pagination.page,
-        limit: response.pagination.limit,
-        totalPages: response.pagination.totalPages
+        total: response.total ?? 0,
+        page: response.page ?? 1,
+        limit: response.limit ?? 10,
+        totalPages: response.totalPages ?? 0
       }
     } catch (err: unknown) {
       error.value = getErrorMessage(err) || 'Error al cargar estudiantes'

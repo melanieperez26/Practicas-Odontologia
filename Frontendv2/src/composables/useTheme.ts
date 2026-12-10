@@ -9,8 +9,8 @@ export type Theme = 'light' | 'dark'
  * Permite alternar entre tema claro y oscuro, con persistencia en localStorage
  */
 export function useTheme() {
-  // Almacenar preferencia de tema en localStorage, por defecto 'light'
-  const currentTheme = useLocalStorage<Theme>('app-theme', 'light')
+  // Almacenar preferencia de tema en localStorage, por defecto 'dark'
+  const currentTheme = useLocalStorage<Theme>('app-theme', 'dark')
 
   // Estado reactivo para el tema actual
   const theme = ref<Theme>(currentTheme.value)

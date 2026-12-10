@@ -107,6 +107,15 @@
   --color-surface: #1a1f26;
   --color-surface-alt: #252d36;
 
+  /* Fondo del sidebar y tarjetas en tema oscuro */
+  --color-sidebar-bg: #1a1f26;
+  --color-card-bg: #252d36;
+
+  /* Encabezado en tema oscuro */
+  --color-header-bg: #161b21;
+  --color-header-text: #ffffff;
+  --color-header-border: #3a4249;
+
   /* Colores de texto */
   --color-text-primary: #e8eaed;
   --color-text-secondary: #b8bcc8;
@@ -118,6 +127,11 @@
   --color-warning: #ffcc02;
   --color-error: #f85149;
   --color-info: #5d8f6d;
+
+  /* Color de acento institucional (rojo ULEAM) - ajustado para tema oscuro */
+  --color-accent: #ef5350;
+  --color-accent-light: #e57373;
+  --color-accent-dark: #ffcdd2;
 
   /* Bordes y sombras */
   --color-border: #3a4249;
