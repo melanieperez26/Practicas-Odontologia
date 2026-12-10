@@ -138,7 +138,7 @@ describePostgres('Citas concurrentes en PostgreSQL aislado', () => {
       where: { fecha: new Date(`${fecha}T00:00:00Z`), pacienteId, estado: { not: EstadoCita.CANCELADA } },
     });
     expect(persistidas).toHaveLength(1);
-    expect(persistidas[0].horainicio).toEqual(new Date(`${fecha}T09:00:00`));
+    expect(persistidas[0].horainicio).toEqual(new Date(`${fecha}T09:00:00-05:00`));
     expect(persistidas[0].horafin).toEqual(new Date(`${fecha}T10:00:00`));
   }
 

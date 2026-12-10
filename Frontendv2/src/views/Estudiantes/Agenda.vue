@@ -60,11 +60,18 @@
 							<p>
 								{{ cita.paciente.nombre }} {{ cita.paciente.apellido }} · {{ cita.especialidad.nombre }}
 							</p>
-							<small>Estado: {{ cita.estado }}</small>
+							<small>Estado: {{ estadoCitaLabel[cita.estado] }}</small>
 						</div>
-						<button class="btn-secondary" type="button" @click="openReagendarModal(cita)">
-							Reagendar
-						</button>
+						<div v-if="cita.estado === 'RESERVADA'" class="cita-actions">
+							<button class="btn-secondary" type="button" :disabled="citaEnProceso === cita.id" @click="openReagendarModal(cita)">
+								Reagendar
+							</button>
+							<template v-if="!esEstudiante">
+								<button class="btn-secondary" type="button" :disabled="citaEnProceso !== null" @click="cambiarEstado(cita, 'CANCELADA')">Cancelar cita</button>
+								<button class="btn-secondary" type="button" :disabled="citaEnProceso !== null" @click="cambiarEstado(cita, 'FINALIZADA')">Registrar asistencia</button>
+								<button class="btn-secondary" type="button" :disabled="citaEnProceso !== null" @click="cambiarEstado(cita, 'NO_ASISTIO')">Registrar inasistencia</button>
+							</template>
+						</div>
 					</li>
 				</ul>
 			</article>
@@ -203,8 +210,25 @@ const mensajePaciente = ref('')
 const especialidades = ref<Especialidad[]>([])
 const docentes = ref<Awaited<ReturnType<typeof usuariosService.listarProfesoresActivos>>>([])
 
-const currentMonth = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
-const selectedDate = ref(new Date().toISOString().slice(0, 10))
+const zonaAgenda = 'America/Guayaquil'
+const partesDeHoy = new Intl.DateTimeFormat('en', {
+	timeZone: zonaAgenda, year: 'numeric', month: '2-digit', day: '2-digit',
+}).formatToParts(new Date())
+const parteHoy = (tipo: Intl.DateTimeFormatPartTypes) => partesDeHoy.find((parte) => parte.type === tipo)?.value
+const today = `${parteHoy('year')}-${parteHoy('month')}-${parteHoy('day')}`
+const currentMonth = ref(new Date(`${today.slice(0, 7)}-01T00:00:00Z`))
+const selectedDate = ref(today)
+const formatoHora = new Intl.DateTimeFormat('es-EC', {
+	timeZone: zonaAgenda, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
+const citaEnProceso = ref<number | null>(null)
+const estadoCitaLabel: Record<Cita['estado'], string> = {
+	DISPONIBLE: 'Disponible',
+	RESERVADA: 'Reservada',
+	CANCELADA: 'Cancelada',
+	FINALIZADA: 'Asistió',
+	NO_ASISTIO: 'No asistió',
+}
 
 const isModalOpen = ref(false)
 const modalMode = ref<'create' | 'edit'>('create')
@@ -216,17 +240,16 @@ const form = ref({
 	estudianteId: 0,
 	especialidadId: 0,
 	docenteId: 0,
-	fecha: new Date().toISOString().slice(0, 10),
+	fecha: today,
 	horainicio: '08:00',
 	horafin: '09:00',
 	observaciones: '',
 })
 
 const weekdays = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
-const today = new Date().toISOString().slice(0, 10)
 
 const monthLabel = computed(() =>
-	currentMonth.value.toLocaleDateString('es-EC', { month: 'long', year: 'numeric' }),
+	currentMonth.value.toLocaleDateString('es-EC', { timeZone: 'UTC', month: 'long', year: 'numeric' }),
 )
 
 const citasDelDia = computed(() =>
@@ -234,28 +257,28 @@ const citasDelDia = computed(() =>
 )
 
 const calendarDays = computed<CalendarDay[]>(() => {
-	const year = currentMonth.value.getFullYear()
-	const month = currentMonth.value.getMonth()
+	const year = currentMonth.value.getUTCFullYear()
+	const month = currentMonth.value.getUTCMonth()
 
-	const firstDay = new Date(year, month, 1)
-	const lastDay = new Date(year, month + 1, 0)
-	const startWeekDay = firstDay.getDay()
+	const firstDay = new Date(Date.UTC(year, month, 1))
+	const lastDay = new Date(Date.UTC(year, month + 1, 0))
+	const startWeekDay = firstDay.getUTCDay()
 
 	const days: CalendarDay[] = []
 
 	for (let i = startWeekDay - 1; i >= 0; i--) {
-		const d = new Date(year, month, -i)
+		const d = new Date(Date.UTC(year, month, -i))
 		days.push(buildDay(d, false))
 	}
 
-	for (let day = 1; day <= lastDay.getDate(); day++) {
-		const d = new Date(year, month, day)
+	for (let day = 1; day <= lastDay.getUTCDate(); day++) {
+		const d = new Date(Date.UTC(year, month, day))
 		days.push(buildDay(d, true))
 	}
 
 	const remaining = 42 - days.length
 	for (let day = 1; day <= remaining; day++) {
-		const d = new Date(year, month + 1, day)
+		const d = new Date(Date.UTC(year, month + 1, day))
 		days.push(buildDay(d, false))
 	}
 
@@ -270,7 +293,7 @@ const buildDay = (dateObj: Date, inCurrentMonth: boolean): CalendarDay => {
 
 	return {
 		date,
-		dayNumber: dateObj.getDate(),
+		dayNumber: dateObj.getUTCDate(),
 		inCurrentMonth,
 		reservadasCount,
 		isToday: date === today,
@@ -278,26 +301,22 @@ const buildDay = (dateObj: Date, inCurrentMonth: boolean): CalendarDay => {
 }
 
 const formatHumanDate = (date: string) =>
-	new Date(`${date}T00:00:00`).toLocaleDateString('es-EC', {
+	new Date(`${date}T00:00:00Z`).toLocaleDateString('es-EC', {
+		timeZone: 'UTC',
 		weekday: 'long',
 		day: '2-digit',
 		month: 'long',
 		year: 'numeric',
 	})
 
-const formatHora = (dateIso: string) => {
-	const d = new Date(dateIso)
-	const hh = String(d.getHours()).padStart(2, '0')
-	const mm = String(d.getMinutes()).padStart(2, '0')
-	return `${hh}:${mm}`
-}
+const formatHora = (dateIso: string) => formatoHora.format(new Date(dateIso))
 
 const prevMonth = () => {
-	currentMonth.value = new Date(currentMonth.value.getFullYear(), currentMonth.value.getMonth() - 1, 1)
+	currentMonth.value = new Date(Date.UTC(currentMonth.value.getUTCFullYear(), currentMonth.value.getUTCMonth() - 1, 1))
 }
 
 const nextMonth = () => {
-	currentMonth.value = new Date(currentMonth.value.getFullYear(), currentMonth.value.getMonth() + 1, 1)
+	currentMonth.value = new Date(Date.UTC(currentMonth.value.getUTCFullYear(), currentMonth.value.getUTCMonth() + 1, 1))
 }
 
 const resetForm = () => {
@@ -426,6 +445,23 @@ const loadCatalogos = async () => {
 	else toast.error('No se pudieron cargar los docentes.')
 }
 
+const cambiarEstado = async (cita: Cita, estado: 'CANCELADA' | 'FINALIZADA' | 'NO_ASISTIO') => {
+	if (citaEnProceso.value !== null || cita.estado !== 'RESERVADA') return
+	if (estado === 'CANCELADA' && !window.confirm('¿Desea cancelar esta cita?')) return
+
+	citaEnProceso.value = cita.id
+	try {
+		const actualizada = await citasService.registrarEstado(cita.id, estado)
+		citas.value = citas.value.map((item) => item.id === cita.id ? actualizada : item)
+		toast.success(estado === 'CANCELADA' ? 'Cita cancelada' : 'Asistencia actualizada')
+	} catch (error) {
+		toast.error(getErrorMessage(error))
+		await loadData()
+	} finally {
+		citaEnProceso.value = null
+	}
+}
+
 const handleSubmit = async () => {
 	if (isSaving.value || !validarFormulario() || !authStore.user?.id) return
 
@@ -454,7 +490,7 @@ const handleSubmit = async () => {
 		}
 
 		selectedDate.value = form.value.fecha
-		currentMonth.value = new Date(form.value.fecha + 'T00:00:00')
+		currentMonth.value = new Date(form.value.fecha + 'T00:00:00Z')
 		isModalOpen.value = false
 		resetForm()
 		await loadData()

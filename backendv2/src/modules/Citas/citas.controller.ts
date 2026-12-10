@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { CitasService } from './citas.service';
 import { CreateCitaDto } from './dto/create-cita.dto';
-import { UpdateCitaDto } from './dto/update-cita.dto';
+import { UpdateCitaDto, UpdateEstadoCitaDto } from './dto/update-cita.dto';
 import { JwtAuthGuard } from '../../guards/jwt-auth.guard';
 import { RolesGuard } from '../../guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -69,6 +69,16 @@ export class CitasController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.citasService.update(id, updateCitaDto, request.user);
+  }
+
+  @Patch(':id/estado')
+  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.SECRETARIO)
+  updateEstado(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateEstadoCitaDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.citasService.update(id, dto, request.user, true);
   }
 
   @Patch(':id/cancelar')

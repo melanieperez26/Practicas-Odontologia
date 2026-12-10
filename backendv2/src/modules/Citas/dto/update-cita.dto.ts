@@ -1,5 +1,10 @@
-import { IsString, IsOptional, IsDateString, IsEnum, Matches } from 'class-validator';
+import { IsIn, IsString, IsOptional, IsDateString, IsEnum, Matches } from 'class-validator';
 import { EstadoCita } from '@prisma/client';
+
+export class UpdateEstadoCitaDto {
+  @IsIn([EstadoCita.CANCELADA, EstadoCita.FINALIZADA, EstadoCita.NO_ASISTIO])
+  estado: EstadoCita;
+}
 
 export class UpdateCitaDto {
   @IsOptional()

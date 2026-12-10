@@ -17,6 +17,10 @@ interface AuthenticatedUser {
 }
 
 const MENSAJE_SOLAPAMIENTO = 'Ya existe una cita que se solapa con el horario seleccionado';
+const ZONA_AGENDA = 'America/Guayaquil';
+const FORMATO_HORA_AGENDA = new Intl.DateTimeFormat('es-EC', {
+  timeZone: ZONA_AGENDA, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
 const PACIENTE_EN_AGENDA = { id: true, nombre: true, apellido: true } as const;
 
 @Injectable()
@@ -24,18 +28,13 @@ export class CitasService {
   constructor(private prisma: PrismaService) {}
 
   private combinarFechaYHora(fecha: string, hora: string): Date {
-    return new Date(`${fecha}T${hora}:00`);
+    // La clínica está en Ecuador continental (UTC−05:00).
+    return new Date(`${fecha}T${hora.padStart(5, '0')}:00-05:00`);
   }
 
   private trasladarHora(fecha: string, horaExistente: Date): Date {
-    const resultado = this.combinarFechaYHora(fecha, '12:00');
-    resultado.setHours(
-      horaExistente.getHours(),
-      horaExistente.getMinutes(),
-      horaExistente.getSeconds(),
-      horaExistente.getMilliseconds(),
-    );
-    return resultado;
+    if (!Number.isFinite(horaExistente.getTime())) return horaExistente;
+    return this.combinarFechaYHora(fecha, FORMATO_HORA_AGENDA.format(horaExistente));
   }
 
   async create(createCitaDto: CreateCitaDto, requester: AuthenticatedUser) {
@@ -102,13 +101,16 @@ export class CitasService {
       }
     }
 
-    // Validar que hora fin sea después de hora inicio
-    if (createCitaDto.horainicio >= createCitaDto.horafin) {
+    const { fecha, horainicio, horafin } = createCitaDto;
+    const dia = this.validarFecha(fecha);
+    const horaInicio = this.combinarFechaYHora(fecha, horainicio);
+    const horaFin = this.combinarFechaYHora(fecha, horafin);
+    if (!Number.isFinite(horaInicio.getTime()) || !Number.isFinite(horaFin.getTime())) {
+      throw new BadRequestException('Las horas de inicio y fin deben ser válidas');
+    }
+    if (horaInicio >= horaFin) {
       throw new BadRequestException('La hora de fin debe ser posterior a la hora de inicio');
     }
-
-    const horaInicio = this.combinarFechaYHora(createCitaDto.fecha, createCitaDto.horainicio);
-    const horaFin = this.combinarFechaYHora(createCitaDto.fecha, createCitaDto.horafin);
     await this.ensureSinChoque({
       estudianteId: createCitaDto.estudianteId,
       docenteId: effectiveDocenteId,
@@ -119,7 +121,7 @@ export class CitasService {
     // Crear la cita
     const cita = await this.guardarCita(() => this.prisma.cita.create({
       data: {
-        fecha: new Date(createCitaDto.fecha),
+        fecha: dia,
         horainicio: horaInicio,
         horafin: horaFin,
         estado: EstadoCita.RESERVADA,
@@ -253,9 +255,14 @@ export class CitasService {
     id: number,
     updateCitaDto: UpdateCitaDto,
     requester?: AuthenticatedUser,
+    desdeReserva = false,
   ) {
     // Verificar que existe
     const citaExistente = await this.findOne(id, requester);
+
+    if (desdeReserva && citaExistente.estado !== EstadoCita.RESERVADA) {
+      throw new ConflictException('Solo se puede cambiar el estado de una cita reservada');
+    }
 
     const cambiaFecha = updateCitaDto.fecha != null;
     const cambiaIntervalo = Boolean(
@@ -275,19 +282,7 @@ export class CitasService {
       let fechaBase: string;
       if (cambiaFecha) {
         fechaBase = updateCitaDto.fecha;
-        const mensaje = 'La fecha de la cita debe ser válida y tener formato YYYY-MM-DD';
-        if (fechaBase.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(fechaBase)) {
-          throw new BadRequestException(mensaje);
-        }
-        const [anio, mes, dia] = fechaBase.split('-').map(Number);
-        fechaParaGuardar = new Date(`${fechaBase}T00:00:00.000Z`);
-        if (
-          fechaParaGuardar.getUTCFullYear() !== anio ||
-          fechaParaGuardar.getUTCMonth() + 1 !== mes ||
-          fechaParaGuardar.getUTCDate() !== dia
-        ) {
-          throw new BadRequestException(mensaje);
-        }
+        fechaParaGuardar = this.validarFecha(fechaBase);
       } else {
         const fechaExistente = citaExistente.fecha;
         if (!Number.isFinite(fechaExistente.getTime())) {
@@ -327,7 +322,7 @@ export class CitasService {
     }
 
     const citaActualizada = await this.guardarCita(() => this.prisma.cita.update({
-      where: { id },
+      where: { id, ...(desdeReserva && { estado: EstadoCita.RESERVADA }) },
       data: {
         ...(fechaParaGuardar && { fecha: fechaParaGuardar }),
         ...(cambiaIntervalo && intervalo),
@@ -357,9 +352,23 @@ export class CitasService {
           },
         },
       },
-    }));
+    })).catch((error: unknown) => {
+      if (desdeReserva && error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        throw new ConflictException('La cita ya cambió de estado. Actualice la agenda.');
+      }
+      throw error;
+    });
 
     return citaActualizada;
+  }
+
+  private validarFecha(fecha: string): Date {
+    const dia = new Date(`${fecha}T00:00:00.000Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !Number.isFinite(dia.getTime()) ||
+        dia.toISOString().slice(0, 10) !== fecha) {
+      throw new BadRequestException('La fecha de la cita debe ser válida y tener formato YYYY-MM-DD');
+    }
+    return dia;
   }
 
   async cancelar(id: number, requester?: AuthenticatedUser) {

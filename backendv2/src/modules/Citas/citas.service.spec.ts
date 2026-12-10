@@ -16,7 +16,7 @@ function errorPostgres(codigo: string, mensaje: string) {
 describe('CitasService update', () => {
   const diaOriginal = '2026-12-01';
   const diaNuevo = '2026-12-02';
-  const fechaLocal = (dia: string, hora: string) => new Date(`${dia}T${hora}:00`);
+  const fechaLocal = (dia: string, hora: string) => new Date(`${dia}T${hora}:00-05:00`);
 
   function setup(estado: EstadoCita = EstadoCita.RESERVADA) {
     const cita = {
@@ -169,8 +169,8 @@ describe('CitasService booking persistence', () => {
           estado: { not: EstadoCita.CANCELADA },
           OR: [{ estudianteId: student.id }, ...(docenteId ? [{ docenteId }] : [])],
           AND: [
-            { horainicio: { lt: new Date('2026-12-01T10:00:00') } },
-            { horafin: { gt: new Date('2026-12-01T09:00:00') } },
+            { horainicio: { lt: new Date('2026-12-01T10:00:00-05:00') } },
+            { horafin: { gt: new Date('2026-12-01T09:00:00-05:00') } },
           ],
         },
         select: { id: true },

@@ -89,6 +89,11 @@ class CitasService {
     return this.actualizarCita(id, data);
   }
 
+  async registrarEstado(id: number, estado: 'CANCELADA' | 'FINALIZADA' | 'NO_ASISTIO'): Promise<Cita> {
+    const response = await apiClient.patch<Cita>(`/citas/${id}/estado`, { estado });
+    return response.data;
+  }
+
   async cancelarCita(id: number): Promise<Cita> {
     const response = await apiClient.patch(`/citas/${id}/cancelar`, {});
     return response.data;
