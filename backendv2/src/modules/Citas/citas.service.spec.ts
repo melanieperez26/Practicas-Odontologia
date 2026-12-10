@@ -178,6 +178,21 @@ describe('CitasService booking persistence', () => {
     },
   );
 
+  it.each([professor, { id: 1, role: { nombre: RoleEnum.ADMIN } }])(
+    'books for the chosen student and returns only patient identification for the calendar (%o)',
+    async (actor) => {
+      const { prisma, service } = setup();
+      await service.create(cita, actor);
+      expect(prisma.cita.create).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({
+          estudianteId: student.id,
+          docenteId: actor.role.nombre === RoleEnum.PROFESOR ? professor.id : undefined,
+        }),
+        include: expect.objectContaining({ paciente: { select: { id: true, nombre: true, apellido: true } } }),
+      }));
+    },
+  );
+
   it.each(['estudiante', 'docente'])('translates the %s exclusion on insert to 409', async (recurso) => {
     const { prisma, service } = setup();
     prisma.cita.create.mockRejectedValueOnce(errorPostgres(
@@ -266,7 +281,10 @@ describe('CitasService access control', () => {
     await service.findAll(999, 999, student);
 
     expect(prisma.cita.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ estudianteId: student.id }) }),
+      expect.objectContaining({
+        where: expect.objectContaining({ estudianteId: student.id }),
+        include: expect.objectContaining({ paciente: { select: { id: true, nombre: true, apellido: true } } }),
+      }),
     );
   });
 

@@ -250,8 +250,20 @@ export class UsuariosController {
    * GET /usuarios/:id
    * Requiere permisos: VER_USUARIOS
    */
+  @Get('estudiantes-activos')
+  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.SECRETARIO)
+  listarEstudiantesActivos() {
+    return this.usuariosService.listarActivosParaAsignacion(RoleEnum.ESTUDIANTE);
+  }
+
+  @Get('profesores-activos')
+  @Roles(RoleEnum.ADMIN, RoleEnum.ESTUDIANTE, RoleEnum.SECRETARIO)
+  listarProfesoresActivos() {
+    return this.usuariosService.listarActivosParaAsignacion(RoleEnum.PROFESOR);
+  }
+
   @Get(':id')
-  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE)
+  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE, RoleEnum.SECRETARIO)
   async findOne(
     @Param('id', ParseIntPipe) id: number,
     @Req() request: AuthenticatedRequest,
@@ -269,7 +281,7 @@ export class UsuariosController {
    * Requiere permisos: EDITAR_USUARIOS
    */
   @Patch(':id')
-  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE)
+  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE, RoleEnum.SECRETARIO)
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateUsuarioDto: UpdateUsuarioDto,
@@ -289,7 +301,7 @@ export class UsuariosController {
    * Requiere permisos: EDITAR_USUARIOS o ser el propio usuario
    */
   @Patch(':id/change-password')
-  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE)
+  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE, RoleEnum.SECRETARIO)
   @HttpCode(HttpStatus.OK)
   async changePassword(
     @Param('id', ParseIntPipe) id: number,

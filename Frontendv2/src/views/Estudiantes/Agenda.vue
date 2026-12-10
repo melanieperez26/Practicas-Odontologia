@@ -2,7 +2,7 @@
 	<section class="agenda-page">
 		<header class="agenda-header">
 			<div>
-				<p class="eyebrow">Estudiantes</p>
+				<p class="eyebrow">Clínica</p>
 				<h1>Agenda de citas</h1>
 				<p class="subtitle">Visualiza tus citas reservadas y gestiona agendamientos.</p>
 			</div>
@@ -80,11 +80,17 @@
 				<form class="modal-body" @submit.prevent="handleSubmit">
 					<div class="form-grid">
 						<div class="form-group" v-if="modalMode === 'create'">
-							<label>Paciente *</label>
-							<select v-model.number="form.pacienteId" required>
+							<label for="agenda-paciente-busqueda">Buscar paciente</label>
+							<input id="agenda-paciente-busqueda" v-model.trim="busquedaPaciente" type="search"
+								placeholder="Nombre o apellido" @keydown.enter.prevent="buscarPacientes" />
+							<button class="btn-secondary" type="button" :disabled="busquedaPaciente.length < 2 || buscandoPacientes"
+								@click="buscarPacientes">{{ buscandoPacientes ? 'Buscando…' : 'Buscar paciente' }}</button>
+							<small v-if="mensajePaciente" role="status">{{ mensajePaciente }}</small>
+							<label for="agenda-paciente">Paciente *</label>
+							<select id="agenda-paciente" v-model.number="form.pacienteId" required>
 								<option :value="0" disabled>Seleccione paciente</option>
 								<option v-for="paciente in pacientes" :key="paciente.id" :value="paciente.id">
-									{{ paciente.nombre }} {{ paciente.apellido }} · {{ paciente.numeroDocumento }}
+									{{ paciente.nombre }} {{ paciente.apellido }} · Ficha {{ paciente.id }}
 								</option>
 							</select>
 						</div>
@@ -99,7 +105,18 @@
 							</select>
 						</div>
 
-						<div class="form-group" v-if="modalMode === 'create'">
+						<div class="form-group" v-if="modalMode === 'create' && !esEstudiante">
+							<label for="agenda-estudiante">Estudiante responsable *</label>
+							<select id="agenda-estudiante" v-model.number="form.estudianteId" required>
+								<option :value="0" disabled>Seleccione estudiante</option>
+								<option v-for="estudiante in estudiantes" :key="estudiante.id" :value="estudiante.id">
+									{{ estudiante.nombre }} {{ estudiante.apellido }}
+								</option>
+							</select>
+						</div>
+
+						<p v-if="modalMode === 'create' && esProfesor">Docente asignado: {{ authStore.fullName }}</p>
+						<div class="form-group" v-if="modalMode === 'create' && !esProfesor">
 							<label>Docente</label>
 							<select v-model.number="form.docenteId">
 								<option :value="0">Sin asignar</option>
@@ -148,11 +165,12 @@
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
+import { useRouter, useRoute } from 'vue-router'
+import { usuariosService, type EstudianteActivo } from '@/services/Admin/usuarios.service'
 import { pacientesService } from '@/services/estudiantes/Pacientes/pacientes.service'
 import { especialidadesService } from '@/services/Admin/especialidades.service'
-import { casosClinicosService, type ProfesorElegible } from '@/services/estudiantes/CasosClinicos/casos-clinicos.service'
 import citasService, { type Cita } from '@/services/estudiantes/Citas/citas.service'
-import type { Paciente } from '@/types/pacientes.types'
+import type { PacienteSeleccion } from '@/types/pacientes.types'
 import { getErrorMessage } from '@/utils/errorHandler'
 
 defineOptions({ name: 'AgendaView' })
@@ -169,13 +187,21 @@ interface CalendarDay {
 
 const toast = useToast()
 const authStore = useAuthStore()
+const route = useRoute()
+const router = useRouter()
+const esEstudiante = computed(() => authStore.hasRole('ESTUDIANTE'))
+const esProfesor = computed(() => authStore.hasRole('PROFESOR'))
 
 const isLoading = ref(false)
 const isSaving = ref(false)
 const citas = ref<Cita[]>([])
-const pacientes = ref<Paciente[]>([])
+const pacientes = ref<PacienteSeleccion[]>([])
+const estudiantes = ref<EstudianteActivo[]>([])
+const busquedaPaciente = ref('')
+const buscandoPacientes = ref(false)
+const mensajePaciente = ref('')
 const especialidades = ref<Especialidad[]>([])
-const docentes = ref<ProfesorElegible[]>([])
+const docentes = ref<Awaited<ReturnType<typeof usuariosService.listarProfesoresActivos>>>([])
 
 const currentMonth = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
 const selectedDate = ref(new Date().toISOString().slice(0, 10))
@@ -187,6 +213,7 @@ const formError = ref('')
 
 const form = ref({
 	pacienteId: 0,
+	estudianteId: 0,
 	especialidadId: 0,
 	docenteId: 0,
 	fecha: new Date().toISOString().slice(0, 10),
@@ -276,6 +303,7 @@ const nextMonth = () => {
 const resetForm = () => {
 	form.value = {
 		pacienteId: 0,
+		estudianteId: 0,
 		especialidadId: 0,
 		docenteId: 0,
 		fecha: selectedDate.value,
@@ -284,6 +312,9 @@ const resetForm = () => {
 		observaciones: '',
 	}
 	formError.value = ''
+	busquedaPaciente.value = ''
+	mensajePaciente.value = ''
+	pacientes.value = []
 }
 
 const openCrearModal = () => {
@@ -298,6 +329,7 @@ const openReagendarModal = (cita: Cita) => {
 	editingCitaId.value = cita.id
 	form.value = {
 		pacienteId: cita.pacienteId,
+		estudianteId: cita.estudianteId,
 		especialidadId: cita.especialidadId,
 		docenteId: cita.docenteId || 0,
 		fecha: cita.fecha.slice(0, 10),
@@ -317,7 +349,7 @@ const closeModal = () => {
 
 const validarFormulario = () => {
 	if (!authStore.user?.id) {
-		formError.value = 'No se encontró sesión de estudiante activa.'
+		formError.value = 'Su sesión no está activa. Vuelva a iniciar sesión.'
 		return false
 	}
 
@@ -332,6 +364,10 @@ const validarFormulario = () => {
 	}
 
 	if (modalMode.value === 'create') {
+		if (!esEstudiante.value && !form.value.estudianteId) {
+			formError.value = 'Seleccione al estudiante responsable.'
+			return false
+		}
 		if (!form.value.pacienteId || !form.value.especialidadId) {
 			formError.value = 'Paciente y especialidad son obligatorios.'
 			return false
@@ -355,16 +391,33 @@ const loadData = async () => {
 	}
 }
 
+const buscarPacientes = async () => {
+	if (buscandoPacientes.value || busquedaPaciente.value.length < 2) return
+	buscandoPacientes.value = true
+	mensajePaciente.value = ''
+	const formulario = form.value
+	try {
+		const encontrados = await pacientesService.buscarParaSeleccion(busquedaPaciente.value)
+		if (!isModalOpen.value || form.value !== formulario) return
+		pacientes.value = encontrados
+		formulario.pacienteId = encontrados.length === 1 ? encontrados[0]!.id : 0
+		if (!encontrados.length) mensajePaciente.value = 'No hay pacientes activos con ese nombre.'
+	} catch (error) {
+		if (form.value === formulario) mensajePaciente.value = getErrorMessage(error)
+	} finally {
+		buscandoPacientes.value = false
+	}
+}
+
 const loadCatalogos = async () => {
-	const [pacientesResponse, especialidadesResponse, docentesResponse] = await Promise.allSettled([
-		pacientesService.getAll({ limit: 500, activo: true }),
+	const [estudiantesResponse, especialidadesResponse, docentesResponse] = await Promise.allSettled([
+		esEstudiante.value ? Promise.resolve([]) : usuariosService.listarEstudiantesActivos(),
 		especialidadesService.getAll(),
-		// Para el profesor, el backend asigna el docente desde la sesión.
-		authStore.hasRole('PROFESOR') ? Promise.resolve([]) : casosClinicosService.getProfesoresElegibles(),
+		esProfesor.value ? Promise.resolve([]) : usuariosService.listarProfesoresActivos(),
 	])
 
-	if (pacientesResponse.status === 'fulfilled') pacientes.value = pacientesResponse.value.data
-	else toast.error('No se pudieron cargar los pacientes.')
+	if (estudiantesResponse.status === 'fulfilled') estudiantes.value = estudiantesResponse.value
+	else toast.error('No se pudieron cargar los estudiantes.')
 
 	if (especialidadesResponse.status === 'fulfilled') especialidades.value = especialidadesResponse.value
 	else toast.error('No se pudieron cargar las especialidades.')
@@ -374,7 +427,7 @@ const loadCatalogos = async () => {
 }
 
 const handleSubmit = async () => {
-	if (!validarFormulario() || !authStore.user?.id) return
+	if (isSaving.value || !validarFormulario() || !authStore.user?.id) return
 
 	isSaving.value = true
 	try {
@@ -385,7 +438,7 @@ const handleSubmit = async () => {
 				horafin: form.value.horafin,
 				pacienteId: form.value.pacienteId,
 				especialidadId: form.value.especialidadId,
-				estudianteId: authStore.user.id,
+				estudianteId: esEstudiante.value ? authStore.user.id : form.value.estudianteId,
 				docenteId: form.value.docenteId || undefined,
 				observaciones: form.value.observaciones || undefined,
 			})
@@ -400,8 +453,11 @@ const handleSubmit = async () => {
 			toast.success('Cita reagendada correctamente')
 		}
 
+		selectedDate.value = form.value.fecha
+		currentMonth.value = new Date(form.value.fecha + 'T00:00:00')
+		isModalOpen.value = false
+		resetForm()
 		await loadData()
-		closeModal()
 	} catch (error: unknown) {
 		formError.value = getErrorMessage(error)
 		toast.error(formError.value)
@@ -413,5 +469,18 @@ const handleSubmit = async () => {
 onMounted(async () => {
 	selectedDate.value = today
 	await Promise.all([loadData(), loadCatalogos()])
+	const pacienteId = Number(route.query.pacienteId)
+	if (!Number.isSafeInteger(pacienteId) || pacienteId <= 0) return
+	await router.replace({ name: 'estudiantes-agenda' })
+	openCrearModal()
+	const formulario = form.value
+	try {
+		const paciente = await pacientesService.obtenerParaSeleccion(pacienteId)
+		if (!isModalOpen.value || form.value !== formulario) return
+		pacientes.value = [paciente]
+		formulario.pacienteId = paciente.id
+	} catch (error) {
+		if (form.value === formulario) mensajePaciente.value = getErrorMessage(error)
+	}
 })
 </script>

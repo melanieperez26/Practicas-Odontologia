@@ -52,7 +52,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('../views/Perfil.vue'),
         meta: {
           title: 'Mi perfil',
-          roles: ['ESTUDIANTE', 'ADMIN', 'PROFESOR']
+          roles: ['ESTUDIANTE', 'ADMIN', 'PROFESOR', 'SECRETARIO']
         }
       },
 
@@ -129,7 +129,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('../views/Estudiantes/Agenda.vue'),
         meta: {
           title: 'Agenda de citas',
-          roles: ['ESTUDIANTE', 'ADMIN', 'PROFESOR']
+          roles: ['ESTUDIANTE', 'ADMIN', 'PROFESOR', 'SECRETARIO']
         }
       },
       {

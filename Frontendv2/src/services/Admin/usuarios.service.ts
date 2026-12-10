@@ -19,7 +19,18 @@ const USUARIOS_BASE_URL = '/usuarios'
 /**
  * Servicio de usuarios con todos los métodos CRUD
  */
+export type EstudianteActivo = Pick<Usuario, 'id' | 'nombre' | 'apellido'>
+
 export const usuariosService = {
+  async listarEstudiantesActivos(): Promise<EstudianteActivo[]> {
+    const response = await apiClient.get<EstudianteActivo[]>('/usuarios/estudiantes-activos')
+    return response.data
+  },
+  async listarProfesoresActivos(): Promise<Pick<Usuario, 'id' | 'nombre' | 'apellido'>[]> {
+    const response = await apiClient.get<Pick<Usuario, 'id' | 'nombre' | 'apellido'>[]>('/usuarios/profesores-activos')
+    return response.data
+  },
+
   /**
    * Obtener todos los usuarios con filtros y paginación
    */

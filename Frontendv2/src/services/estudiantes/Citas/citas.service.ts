@@ -34,9 +34,6 @@ export interface Cita {
     id: number;
     nombre: string;
     apellido: string;
-    numeroDocumento: string | null;
-    telefono?: string;
-    email?: string;
   };
   especialidad: {
     id: number;

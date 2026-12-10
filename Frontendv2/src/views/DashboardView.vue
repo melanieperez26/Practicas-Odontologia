@@ -15,7 +15,7 @@
       </div>
     </section>
 
-    <section class="summary-grid" aria-label="Resumen del sistema">
+    <section v-if="!authStore.hasRole('SECRETARIO')" class="summary-grid" aria-label="Resumen del sistema">
       <article class="summary-card">
         <span class="summary-icon green"><i class="fas fa-file-medical"></i></span>
         <div>
@@ -118,6 +118,7 @@ const welcomeMessage = computed(() => {
   if (role === 'Administrador') return 'Administra usuarios, especialidades y recursos del sistema.'
   if (role === 'Profesor') return 'Revisa casos, realiza observaciones y acompaña a tus estudiantes.'
   if (role === 'Estudiante') return 'Gestiona pacientes, casos clínicos y actividades asignadas.'
+  if (role === 'Secretario') return 'Organiza las citas y consulta la agenda de la clínica.'
   return 'Accede a las herramientas disponibles para tu rol.'
 })
 
@@ -135,6 +136,12 @@ const quickActions = computed(() => {
       { to: '/profesor/casos-pendientes', icon: 'fas fa-inbox', label: 'Revisar casos', description: 'Casos pendientes de aprobación' },
       { to: '/profesor/estudiantes', icon: 'fas fa-user-graduate', label: 'Mis estudiantes', description: 'Seguimiento académico' },
       { to: '/profesor/archivos', icon: 'fas fa-folder-open', label: 'Gestión de archivos', description: 'Documentos de la clínica' }
+    ]
+  }
+  if (role === 'Secretario') {
+    return [
+      { to: '/estudiantes/agenda', icon: 'fas fa-calendar-alt', label: 'Agenda', description: 'Agendar y reprogramar citas de la clínica' },
+      { to: '/perfil', icon: 'fas fa-user', label: 'Mi perfil', description: 'Consultar y actualizar mi cuenta' }
     ]
   }
   return [

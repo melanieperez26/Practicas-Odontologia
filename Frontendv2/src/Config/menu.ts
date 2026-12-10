@@ -88,7 +88,7 @@ export const menuSections: MenuSection[] = [
         label: 'Agenda',
         to: '/estudiantes/agenda',
         icon: 'fas fa-calendar-alt',
-        roles: ['ESTUDIANTE', 'PROFESOR', 'ADMIN']
+        roles: ['ESTUDIANTE', 'PROFESOR', 'ADMIN', 'SECRETARIO']
       },
       {
         label: 'Biblioteca de archivos',

@@ -49,13 +49,13 @@ export class PacientesController {
   }
 
   @Get('seleccion')
-  @Roles(...ROLES_CONSULTA_PACIENTES)
+  @Roles(...ROLES_CONSULTA_PACIENTES, RoleEnum.SECRETARIO)
   buscarParaSeleccion(@Query('q') termino?: string) {
     return this.pacientesService.buscarParaSeleccion(typeof termino === 'string' ? termino : '');
   }
 
   @Get('seleccion/:id')
-  @Roles(...ROLES_CONSULTA_PACIENTES)
+  @Roles(...ROLES_CONSULTA_PACIENTES, RoleEnum.SECRETARIO)
   obtenerParaSeleccion(@Param('id', ParseIntPipe) id: number) {
     return this.pacientesService.obtenerParaSeleccion(id);
   }

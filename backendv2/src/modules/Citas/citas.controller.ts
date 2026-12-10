@@ -31,7 +31,7 @@ export class CitasController {
   constructor(private readonly citasService: CitasService) {}
 
   @Post()
-  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE)
+  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE, RoleEnum.SECRETARIO)
   create(
     @Body() createCitaDto: CreateCitaDto,
     @Req() request: AuthenticatedRequest,
@@ -40,7 +40,7 @@ export class CitasController {
   }
 
   @Get()
-  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE)
+  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE, RoleEnum.SECRETARIO)
   findAll(
     @Query('pacienteId') pacienteId?: string,
     @Query('estudianteId') estudianteId?: string,
@@ -53,7 +53,7 @@ export class CitasController {
   }
 
   @Get(':id')
-  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE)
+  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE, RoleEnum.SECRETARIO)
   findOne(
     @Param('id', ParseIntPipe) id: number,
     @Req() request: AuthenticatedRequest,
@@ -62,7 +62,7 @@ export class CitasController {
   }
 
   @Patch(':id')
-  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE)
+  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE, RoleEnum.SECRETARIO)
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateCitaDto: UpdateCitaDto,
@@ -72,7 +72,7 @@ export class CitasController {
   }
 
   @Patch(':id/cancelar')
-  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE)
+  @Roles(RoleEnum.ADMIN, RoleEnum.PROFESOR, RoleEnum.ESTUDIANTE, RoleEnum.SECRETARIO)
   cancelar(
     @Param('id', ParseIntPipe) id: number,
     @Req() request: AuthenticatedRequest,

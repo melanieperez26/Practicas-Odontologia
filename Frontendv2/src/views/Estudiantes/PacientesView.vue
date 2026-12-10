@@ -140,15 +140,6 @@
       @success="handleModalSuccess"
     />
 
-    <!-- Modal para agendar cita -->
-    <CitasModal
-      v-if="selectedPaciente"
-      :is-open="isCitaModalOpen"
-      :paciente="selectedPaciente"
-      @close="isCitaModalOpen = false"
-      @cita-creada="handleCitaCreada"
-    />
-
     <HistorialCompletoModal
       v-if="selectedPaciente"
       :is-open="isHistorialModalOpen"
@@ -219,7 +210,6 @@ import AntecedentesMedicosWidget from '@/components/estudiantes/pacientes/Antece
 import HistorialCasosWidget from '@/components/estudiantes/pacientes/HistorialCasosWidget.vue'
 import HistorialCompletoModal from '@/components/estudiantes/pacientes/HistorialCompletoModal.vue'
 import AccionesRapidasWidget from '@/components/estudiantes/pacientes/AccionesRapidasWidget.vue'
-import CitasModal from '@/components/estudiantes/pacientes/CitasModal.vue'
 import type { Paciente, PacienteFilters } from '@/types/pacientes.types'
 import type { CasoClinicoListItem } from '@/types/casosClinicos.types'
 import '@/assets/styles/Profesor/Estudiantes.css'
@@ -237,7 +227,6 @@ const statusFilter = ref<'all' | 'active' | 'inactive'>('all')
 const selectedPaciente = ref<Paciente | null>(null)
 const isModalOpen = ref(false)
 const editingPaciente = ref<Paciente | null>(null)
-const isCitaModalOpen = ref(false)
 const isHistorialModalOpen = ref(false)
 const isDetailModalOpen = ref(false)
 const selectedCasoId = ref<number | null>(null)
@@ -454,7 +443,10 @@ const handleAccionRapida = (accion: 'historial-completo' | 'nueva-cita' | 'nuevo
         toast.error('Seleccione un paciente antes de agendar una cita')
         return
       }
-      isCitaModalOpen.value = true
+      router.push({
+        name: 'estudiantes-agenda',
+        query: { pacienteId: String(selectedPaciente.value.id) }
+      })
       break
     case 'nuevo-caso':
       if (!selectedPaciente.value) {
@@ -469,11 +461,6 @@ const handleAccionRapida = (accion: 'historial-completo' | 'nueva-cita' | 'nuevo
   }
 }
 
-// Manejar cita creada
-const handleCitaCreada = async () => {
-  isCitaModalOpen.value = false
-  // Opcional: recargar datos si es necesario
-}
 </script>
 
 <style scoped src="@/assets/styles/Profesor/Estudiantes.css"></style>

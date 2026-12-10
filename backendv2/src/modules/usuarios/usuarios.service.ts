@@ -272,12 +272,20 @@ export class UsuariosService {
   /**
    * Obtener un usuario por ID.
    */
+  async listarActivosParaAsignacion(rol: RoleEnum.ESTUDIANTE | RoleEnum.PROFESOR) {
+    return this.prisma.usuario.findMany({
+      where: { activo: true, role: { nombre: rol } },
+      select: { id: true, nombre: true, apellido: true },
+      orderBy: [{ apellido: 'asc' }, { nombre: 'asc' }, { id: 'asc' }],
+    });
+  }
+
   async findOne(
     id: number,
     requesterRole: string,
     requesterId: number,
   ): Promise<UsuarioResponseDto> {
-    this.assertManagementRole(requesterRole);
+    if (requesterRole !== RoleEnum.SECRETARIO) this.assertManagementRole(requesterRole);
     const usuario = await this.findOneWithRelations(id);
     const role = this.normalizeRoleName(requesterRole);
     const targetRole = this.normalizeRoleName(usuario.role.nombre);
@@ -302,7 +310,7 @@ export class UsuariosService {
     requesterRole: string,
     requesterId: number,
   ): Promise<UsuarioResponseDto> {
-    this.assertManagementRole(requesterRole);
+    if (requesterRole !== RoleEnum.SECRETARIO) this.assertManagementRole(requesterRole);
     const normalizedRole = this.normalizeRoleName(requesterRole);
     if (normalizedRole !== 'ADMINISTRADOR') {
       if (requesterId !== id) {
@@ -409,7 +417,7 @@ export class UsuariosService {
     requesterRole: string,
     requesterId: number,
   ): Promise<{ message: string }> {
-    this.assertManagementRole(requesterRole);
+    if (requesterRole !== RoleEnum.SECRETARIO) this.assertManagementRole(requesterRole);
     if (this.normalizeRoleName(requesterRole) !== 'ADMINISTRADOR' && requesterId !== id) {
       throw new ForbiddenException('Solo puede cambiar su propia contraseña');
     }

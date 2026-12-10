@@ -81,11 +81,11 @@ describe('HTTP de citas y odontograma', () => {
       .expect(200)
   })
 
-  it('rechaza al secretario en citas y odontograma', async () => {
+  it('permite al secretario consultar citas y lo excluye del odontograma', async () => {
     await request(app.getHttpServer())
       .get('/citas')
       .set('Authorization', `Bearer ${token(RoleEnum.SECRETARIO, 31)}`)
-      .expect(403)
+      .expect(200)
     await request(app.getHttpServer())
       .post('/odontograma')
       .set('Authorization', `Bearer ${token(RoleEnum.SECRETARIO, 31)}`)

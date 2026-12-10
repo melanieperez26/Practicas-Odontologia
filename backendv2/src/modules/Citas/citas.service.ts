@@ -17,6 +17,7 @@ interface AuthenticatedUser {
 }
 
 const MENSAJE_SOLAPAMIENTO = 'Ya existe una cita que se solapa con el horario seleccionado';
+const PACIENTE_EN_AGENDA = { id: true, nombre: true, apellido: true } as const;
 
 @Injectable()
 export class CitasService {
@@ -129,14 +130,7 @@ export class CitasService {
         docenteId: effectiveDocenteId,
       },
       include: {
-        paciente: {
-          select: {
-            id: true,
-            nombre: true,
-            apellido: true,
-            numeroDocumento: true,
-          },
-        },
+        paciente: { select: PACIENTE_EN_AGENDA },
         especialidad: {
           select: {
             id: true,
@@ -186,14 +180,7 @@ export class CitasService {
     const citas = await this.prisma.cita.findMany({
       where,
       include: {
-        paciente: {
-          select: {
-            id: true,
-            nombre: true,
-            apellido: true,
-            numeroDocumento: true,
-          },
-        },
+        paciente: { select: PACIENTE_EN_AGENDA },
         especialidad: {
           select: {
             id: true,
@@ -228,16 +215,7 @@ export class CitasService {
     const cita = await this.prisma.cita.findUnique({
       where: { id },
       include: {
-        paciente: {
-          select: {
-            id: true,
-            nombre: true,
-            apellido: true,
-            numeroDocumento: true,
-            telefono: true,
-            email: true,
-          },
-        },
+        paciente: { select: PACIENTE_EN_AGENDA },
         especialidad: {
           select: {
             id: true,
@@ -357,14 +335,7 @@ export class CitasService {
         ...(updateCitaDto.observaciones !== undefined && { observaciones: updateCitaDto.observaciones }),
       },
       include: {
-        paciente: {
-          select: {
-            id: true,
-            nombre: true,
-            apellido: true,
-            numeroDocumento: true,
-          },
-        },
+        paciente: { select: PACIENTE_EN_AGENDA },
         especialidad: {
           select: {
             id: true,
@@ -462,7 +433,7 @@ export class CitasService {
     requester?: AuthenticatedUser,
   ) {
     if (!requester) return;
-    if (requester.role.nombre === RoleEnum.ADMIN) return;
+    if (requester.role.nombre === RoleEnum.ADMIN || requester.role.nombre === RoleEnum.SECRETARIO) return;
     if (
       requester.role.nombre === RoleEnum.PROFESOR &&
       cita.docenteId === requester.id
