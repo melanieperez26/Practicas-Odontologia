@@ -1,8 +1,15 @@
 import 'dotenv/config'
 import { PrismaClient } from '@prisma/client'
 import * as bcrypt from 'bcrypt'
+import { RoleEnum } from '../src/common/enums/roles.enum'
 
 const prisma = new PrismaClient()
+const cuentas = [
+  { rol: RoleEnum.ADMIN, usuario: 'admin', nombre: 'Admin', documento: '9000000001' },
+  { rol: RoleEnum.PROFESOR, usuario: 'profesor', nombre: 'Profesor', documento: '9000000002' },
+  { rol: RoleEnum.ESTUDIANTE, usuario: 'estudiante', nombre: 'Estudiante', documento: '9000000003' },
+  { rol: RoleEnum.SECRETARIO, usuario: 'secretario', nombre: 'Secretario', documento: '9000000004' },
+]
 
 async function main() {
   const passwordDemo = process.env.DEMO_PASSWORD
@@ -11,73 +18,75 @@ async function main() {
   }
 
   const password = await bcrypt.hash(passwordDemo, 12)
+  const nacimiento = new Date('1995-01-01')
 
-  for (const rol of ['Administrador', 'Profesor', 'Estudiante']) {
-    await prisma.role.upsert({
-      where: { nombre: rol },
+  await prisma.$transaction(async (tx) => {
+    const ids = new Map<RoleEnum, number>()
+    for (const cuenta of cuentas) {
+      const role = await tx.role.upsert({
+        where: { nombre: cuenta.rol },
+        update: {},
+        create: { nombre: cuenta.rol },
+      })
+      const email = `demo.${cuenta.usuario}@odontologia.local`
+      const usuario = await tx.usuario.upsert({
+        where: { email },
+        update: { activo: true, password, roleId: role.id },
+        create: {
+          nombre: cuenta.nombre,
+          apellido: 'Demo',
+          email,
+          fechaNacimiento: nacimiento,
+          password,
+          tipoDocumento: 'CEDULA',
+          numeroDocumento: cuenta.documento,
+          roleId: role.id,
+        },
+      })
+      ids.set(cuenta.rol, usuario.id)
+    }
+
+    const profesorId = ids.get(RoleEnum.PROFESOR)!
+    const estudianteId = ids.get(RoleEnum.ESTUDIANTE)!
+    const especialidad = await tx.especialidad.upsert({
+      where: { nombre: 'Odontología general demo' },
       update: {},
-      create: { nombre: rol },
+      create: { nombre: 'Odontología general demo', descripcion: 'Especialidad de demostración' },
     })
-  }
+    const asignacion = { usuarioId: profesorId, especialidadId: especialidad.id }
+    if (!await tx.usuarioEspecialidad.findFirst({ where: asignacion })) {
+      await tx.usuarioEspecialidad.create({ data: asignacion })
+    }
 
-  const [adminRole, profesorRole, estudianteRole] = await Promise.all([
-    prisma.role.findUniqueOrThrow({ where: { nombre: 'Administrador' } }),
-    prisma.role.findUniqueOrThrow({ where: { nombre: 'Profesor' } }),
-    prisma.role.findUniqueOrThrow({ where: { nombre: 'Estudiante' } }),
-  ])
-
-  await prisma.usuario.upsert({
-    where: { email: 'demo.admin@odontologia.local' },
-    update: { activo: true },
-    create: {
-      nombre: 'Admin',
-      apellido: 'Demo',
-      email: 'demo.admin@odontologia.local',
-      fechaNacimiento: new Date('1990-01-01'),
-      password,
-      tipoDocumento: 'CEDULA',
-      numeroDocumento: '9000000001',
-      roleId: adminRole.id,
-      activo: true,
-    },
-  })
-
-  await prisma.usuario.upsert({
-    where: { email: 'demo.profesor@odontologia.local' },
-    update: { activo: true },
-    create: {
-      nombre: 'Profesor',
-      apellido: 'Demo',
-      email: 'demo.profesor@odontologia.local',
-      fechaNacimiento: new Date('1985-01-01'),
-      password,
-      tipoDocumento: 'CEDULA',
-      numeroDocumento: '9000000002',
-      roleId: profesorRole.id,
-      activo: true,
-    },
-  })
-
-  await prisma.usuario.upsert({
-    where: { email: 'demo.estudiante@odontologia.local' },
-    update: { activo: true },
-    create: {
-      nombre: 'Estudiante',
-      apellido: 'Demo',
-      email: 'demo.estudiante@odontologia.local',
-      fechaNacimiento: new Date('2002-01-01'),
-      password,
-      tipoDocumento: 'CEDULA',
-      numeroDocumento: '9000000003',
-      roleId: estudianteRole.id,
-      activo: true,
-    },
+    const pais = await tx.pais.upsert({
+      where: { nombre: 'Ecuador (demo)' }, update: {}, create: { nombre: 'Ecuador (demo)' },
+    })
+    const provincia = await tx.provincia.upsert({
+      where: { nombre: 'Provincia Demo' }, update: {},
+      create: { nombre: 'Provincia Demo', paisId: pais.id },
+    })
+    const canton = await tx.canton.upsert({
+      where: { nombre: 'Cantón Demo' }, update: {},
+      create: { nombre: 'Cantón Demo', provinciaId: provincia.id },
+    })
+    const parroquia = await tx.parroquia.upsert({
+      where: { nombre: 'Parroquia Demo' }, update: {},
+      create: { nombre: 'Parroquia Demo', cantonId: canton.id },
+    })
+    await tx.paciente.upsert({
+      where: { numeroDocumento: 'DEMO-ODONTO-001' },
+      update: {},
+      create: {
+        nombre: 'Paciente', apellido: 'Demostración', fechaNacimiento: nacimiento,
+        numeroDocumento: 'DEMO-ODONTO-001', tipoDocumento: 'PASAPORTE',
+        parroquia: { connect: { id: parroquia.id } },
+        registradoPor: { connect: { id: estudianteId } },
+      },
+    })
   })
 
   console.log('Datos demo creados o actualizados.')
-  console.log('Admin: demo.admin@odontologia.local')
-  console.log('Profesor: demo.profesor@odontologia.local')
-  console.log('Estudiante: demo.estudiante@odontologia.local')
+  for (const cuenta of cuentas) console.log(`${cuenta.rol}: demo.${cuenta.usuario}@odontologia.local`)
 }
 
 main()

@@ -63,7 +63,7 @@ export class PacientesService {
 
     const paciente = await this.prisma.paciente.create({
       data: {
-        registradoPorId,
+        ...(registradoPorId ? { registradoPor: { connect: { id: registradoPorId } } } : {}),
         nombre: createPacienteDto.nombre,
         apellido: createPacienteDto.apellido,
         email: createPacienteDto.email || null,
@@ -72,7 +72,7 @@ export class PacientesService {
         direccion: createPacienteDto.direccion || null,
         genero: createPacienteDto.genero || null,
         Nacionalidad: createPacienteDto.Nacionalidad || null,
-        parroquiaId: createPacienteDto.parroquiaId,
+        parroquia: { connect: { id: createPacienteDto.parroquiaId } },
         tipoDocumento: createPacienteDto.tipoDocumento,
         numeroDocumento: createPacienteDto.numeroDocumento,
         EmpresaLaboral: createPacienteDto.EmpresaLaboral || null,
