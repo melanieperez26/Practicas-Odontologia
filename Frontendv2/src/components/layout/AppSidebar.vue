@@ -135,9 +135,9 @@ const visibleSections = computed(() => {
 }
 
 .sidebar-toggle:hover {
-  background: var(--color-primary);
+  background: var(--color-accent);
   color: var(--color-text-inverse);
-  border-color: var(--color-primary);
+  border-color: var(--color-accent);
 }
 
 .sidebar-toggle:active {
@@ -201,9 +201,9 @@ const visibleSections = computed(() => {
 }
 
 .nav-item.active {
-  background: rgba(31, 90, 59, 0.1);
-  color: var(--color-primary);
-  box-shadow: inset 3px 0 0 var(--color-primary);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  color: var(--color-accent-dark);
+  box-shadow: inset 3px 0 0 var(--color-accent);
 }
 
 .nav-item i {
@@ -257,7 +257,7 @@ const visibleSections = computed(() => {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--gradient-primary);
+  background: var(--color-accent);
   color: white;
   font-weight: 800;
 }

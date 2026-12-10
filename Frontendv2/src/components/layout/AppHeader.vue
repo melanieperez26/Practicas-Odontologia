@@ -58,7 +58,7 @@ const handleGoProfile = () => {
           <i class="fas fa-chevron-down user-chevron"></i>
         </button>
 
-        <button @click="handleLogout" class="logout-btn" aria-label="Cerrar sesión">
+        <button @click="handleLogout" class="logout-btn btn-accent" aria-label="Cerrar sesión">
           <i class="fas fa-sign-out-alt"></i>
           <span class="logout-text">Cerrar Sesión</span>
         </button>
@@ -69,8 +69,8 @@ const handleGoProfile = () => {
 
 <style scoped>
 .app-header {
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  background: var(--color-header-bg);
+  border-bottom: 1px solid var(--color-header-border);
   box-shadow: var(--shadow-sm);
   position: fixed;
   top: 0;
@@ -120,13 +120,13 @@ const handleGoProfile = () => {
 .brand-title {
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--color-header-text);
 }
 
 .brand-subtitle {
   margin-top: 0.25rem;
   font-size: 0.68rem;
-  color: var(--color-text-muted);
+  color: rgba(255, 255, 255, 0.75);
   text-transform: uppercase;
   letter-spacing: 0.055em;
 }
@@ -150,8 +150,8 @@ const handleGoProfile = () => {
   height: 40px;
   border-radius: 50%;
   border: none;
-  background: var(--color-background-tertiary);
-  color: var(--color-text-primary);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--color-header-text);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -161,7 +161,7 @@ const handleGoProfile = () => {
 }
 
 .theme-btn:hover {
-  background: var(--color-border);
+  background: rgba(255, 255, 255, 0.2);
   transform: scale(1.05);
 }
 
@@ -174,18 +174,18 @@ const handleGoProfile = () => {
   align-items: center;
   gap: 0.625rem;
   min-width: 190px;
-  border: 1px solid var(--color-border);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
-  background: var(--color-background-secondary);
+  background: rgba(255, 255, 255, 0.08);
   padding: 0.25rem 0.5rem 0.25rem 0.25rem;
-  color: var(--color-text-primary);
+  color: var(--color-header-text);
   cursor: pointer;
   transition: var(--transition-base);
 }
 
 .user-menu:hover {
-  border-color: var(--color-primary-light);
-  background: var(--color-surface);
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .avatar {
@@ -211,7 +211,7 @@ const handleGoProfile = () => {
 .user-name {
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--color-header-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -220,14 +220,14 @@ const handleGoProfile = () => {
 
 .user-role {
   font-size: 0.75rem;
-  color: var(--color-text-secondary);
+  color: rgba(255, 255, 255, 0.75);
   text-transform: capitalize;
   letter-spacing: 0.05em;
   white-space: nowrap;
 }
 
 .user-chevron {
-  color: var(--color-text-muted);
+  color: rgba(255, 255, 255, 0.6);
   font-size: 0.65rem;
 }
 
@@ -237,9 +237,8 @@ const handleGoProfile = () => {
   gap: 0.5rem;
   padding: 0.5rem 0.85rem;
   border-radius: var(--border-radius);
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-primary);
+  border: none;
+  color: var(--color-text-inverse);
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 500;
@@ -248,9 +247,7 @@ const handleGoProfile = () => {
 }
 
 .logout-btn:hover {
-  background: var(--color-error);
-  color: var(--color-text-inverse);
-  border-color: var(--color-error);
+  filter: brightness(0.95);
 }
 
 @media (max-width: 1024px) {
